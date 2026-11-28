@@ -174,16 +174,16 @@
     appearance:none; border:1px solid #E4D3B7;
     background:rgba(255,253,248,.94);
     color:#6B563D;
-    font:inherit; font-size:11px; font-weight:700;
+    font:inherit; font-size:10.5px; font-weight:700;
     letter-spacing:-0.02em; line-height:1;
-    padding:6px 8px 6px 6px; border-radius:999px;
+    padding:5px 8px 5px 5px; border-radius:999px;
     display:flex; align-items:center; gap:4px;
     cursor:pointer; white-space:nowrap;
     box-shadow:0 2px 6px rgba(112,80,44,.16);
     transition:transform .18s ease, background .22s ease, color .22s ease, box-shadow .22s ease;
     backdrop-filter:blur(3px);
   }
-  .pin .em{font-size:11.5px; line-height:1;}
+  .pin .em{font-size:11px; line-height:1;}
   .pin[aria-pressed="true"]{
     background:linear-gradient(165deg,#D9A566,#C08A4A);
     border-color:#B37F3F;
@@ -341,7 +341,7 @@
     font-size:10.5px; font-weight:800; color:#8A5F2A;
     background:#FBF2E1; border:1px solid #EFE0C5;
     padding:4px 8px; border-radius:9px; line-height:1.2;
-    font-variant-numeric:tabular-nums; white-space:nowrap;
+    font-variant-numeric:tabular-nums; white-space:nowrap; line-height:1.25;
   }
   .scard .body{
     margin:9px 0 0; font-size:12px; line-height:1.55; color:#6B5844;
@@ -408,8 +408,8 @@
     <div class="mapcard">
       <div class="map">
         <img src="office-map.png" alt="비비안 비서실 아이소메트릭 지도" width="1254" height="1254">
-        <button class="pin" data-part="0" aria-pressed="true" aria-label="디지털 상품·수익화 파트" style="left:27%; top:44.5%;"><span class="em">📘</span>디지털 상품</button>
-        <button class="pin" data-part="1" aria-pressed="false" aria-label="블로그·제휴 파트" style="left:73.5%; top:45.5%;"><span class="em">✍️</span>블로그·제휴</button>
+        <button class="pin" data-part="0" aria-pressed="true" aria-label="디지털 상품·수익화 파트" style="left:25%; top:44%;"><span class="em">📘</span>디지털 상품</button>
+        <button class="pin" data-part="1" aria-pressed="false" aria-label="블로그·제휴 파트" style="left:76%; top:44.5%;"><span class="em">✍️</span>블로그·제휴</button>
         <button class="pin" data-part="2" aria-pressed="false" aria-label="역이민·행정 파트" style="left:19%; top:60%;"><span class="em">💍</span>역이민·행정</button>
         <button class="pin" data-part="3" aria-pressed="false" aria-label="호주 직장·생활 파트" style="left:80%; top:63%;"><span class="em">🇦🇺</span>호주 생활</button>
         <button class="pin" data-part="4" aria-pressed="false" aria-label="자동 가동 루틴 파트" style="left:47%; top:85%;"><span class="em">⏰</span>자동 루틴</button>
@@ -433,7 +433,7 @@
         <div class="top">
           <div class="ic">☀️</div>
           <div class="tt"><b>매일 아침 브리핑</b><span>아침 메일 · 일정 · 날씨 스캔</span></div>
-          <div class="times">매일<br>08:28</div>
+          <div class="times">매일 08:28</div>
         </div>
         <p class="body">밤사이 들어온 메일과 오늘 일정을 훑어, 오늘 챙길 것만 골라 브리핑해 드려요.</p>
         <div class="foot">
@@ -447,7 +447,7 @@
         <div class="top">
           <div class="ic">💰</div>
           <div class="tt"><b>Randstad 백페이 회신 감시</b><span>1시간마다 메일 확인</span></div>
-          <div class="times">매<br>1시간</div>
+          <div class="times">매시간</div>
         </div>
         <p class="body">BSB 정정(065-004) 회신을 기다리는 중이에요. Randstad 답장이 오면 바로 알려드려요.</p>
         <div class="foot">
@@ -461,7 +461,7 @@
         <div class="top">
           <div class="ic">✈️</div>
           <div class="tt"><b>호주 귀국편 체크인 리마인드</b><span>JQ54 · ICN 21:30 → BNE 08:00</span></div>
-          <div class="times">12/02<br>20:30</div>
+          <div class="times">12/02 20:30</div>
         </div>
         <p class="body">제티스타 체크인과 운항 변경 메일을 확인해, 놓치지 않게 미리 알려드려요.</p>
         <div class="foot">
@@ -474,7 +474,7 @@
         <div class="top">
           <div class="ic">🪪</div>
           <div class="tt"><b>Eden Academy 블루카드 제출 리마인드</b><span>니콜 원장님 회신 준비</span></div>
-          <div class="times">12/07<br>08:30</div>
+          <div class="times">12/07 08:30</div>
         </div>
         <p class="body">갱신된 블루카드 사본을 보낼 때를 짚어 드리고, 답장 초안도 잡아 드려요.</p>
         <div class="foot">
@@ -487,7 +487,7 @@
         <div class="top">
           <div class="ic">🧹</div>
           <div class="tt"><b>안 쓰는 사이트 탈퇴 마무리</b><span>남은 8곳 정리</span></div>
-          <div class="times">12/08<br>14:00</div>
+          <div class="times">12/08 14:00</div>
         </div>
         <p class="body">라이브클래스 · eBay · ASOS · 크라우드픽 · 크라우드웍스 · SHEIN · Wish · Amazon Associates + Shopify를 이어서 정리할지 물어볼게요.</p>
         <div class="foot">
