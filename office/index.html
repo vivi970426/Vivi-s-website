@@ -3,28 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3E9D8">
+<meta name="theme-color" content="#F3ECFB">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="robots" content="noindex, nofollow">
 <title>비비안 × 오이 비서실</title>
 <style>
   :root{
-    --cream:#F7EFE2;
-    --cream-2:#FBF6EC;
-    --card:#FFFDF8;
-    --wood:#B98A55;
-    --caramel:#C08A4A;
-    --caramel-d:#A5743A;
-    --ink:#463525;
-    --ink-2:#6B5641;
-    --sub:#8E7A63;
-    --line:#EBDDC6;
-    --line-2:#F1E6D3;
-    --green:#8FAE74;
-    --lilac:#B9A6D8;
-    --shadow-sm:0 1px 2px rgba(120,88,48,.06), 0 4px 12px rgba(120,88,48,.05);
-    --shadow-md:0 2px 6px rgba(120,88,48,.07), 0 10px 26px rgba(120,88,48,.08);
+    --cream:#FBF7FF;
+    --cream-2:#F5EFFB;
+    --card:#FFFDFF;
+    --lilac:#C7B4E6;
+    --lav:#B9A6D8;
+    --lav-soft:#E9DFF8;
+    --purple:#8B63CC;
+    --purple-d:#6B45B0;
+    --purple-deep:#3B2B58;
+    --ink:#3B2F55;
+    --ink-2:#56496F;
+    --sub:#8578A0;
+    --line:#E7DCF5;
+    --line-2:#F1EAFB;
+    --honey:#B47F33;
+    --shadow-sm:0 1px 2px rgba(92,62,140,.06), 0 4px 12px rgba(92,62,140,.05);
+    --shadow-md:0 2px 6px rgba(92,62,140,.07), 0 10px 26px rgba(92,62,140,.09);
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0; padding:0;}
@@ -32,7 +34,7 @@
     font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif;
     color:var(--ink);
     background:
-      radial-gradient(120% 60% at 50% 0%, #FBF3E5 0%, #F0E4D0 45%, #E9DAC3 100%);
+      radial-gradient(120% 60% at 50% 0%, #FCF8FF 0%, #EFE6F9 45%, #DFD2EF 100%);
     -webkit-font-smoothing:antialiased;
     letter-spacing:-0.01em;
     min-height:100vh;
@@ -42,12 +44,12 @@
     max-width:440px;
     margin:0 auto;
     padding:calc(10px + env(safe-area-inset-top)) 12px 34px;
-    background:linear-gradient(180deg,#FBF6EC 0%,#F8F0E1 60%,#F4EAD8 100%);
+    background:linear-gradient(180deg,#FBF7FF 0%,#F7F1FD 60%,#F1E9FA 100%);
     min-height:100vh;
     position:relative;
   }
   @media (min-width:480px){
-    .app{margin-top:18px; margin-bottom:18px; min-height:calc(100vh - 36px); border-radius:30px; box-shadow:0 18px 50px rgba(110,80,44,.16); border:1px solid #EFE3CF;}
+    .app{margin-top:18px; margin-bottom:18px; min-height:calc(100vh - 36px); border-radius:30px; box-shadow:0 18px 50px rgba(92,62,140,.16); border:1px solid #EBE1F8;}
   }
 
   /* ---------- 상단 브랜드 ---------- */
@@ -61,13 +63,13 @@
   }
   .brandmark .leaf{
     width:22px; height:22px; border-radius:8px;
-    background:linear-gradient(150deg,#CFE0B4,#AFC98F);
+    background:linear-gradient(150deg,#E3D6F8,#C3ABE7);
     display:grid; place-items:center; font-size:12px;
-    box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);
   }
-  .brandmark span.sep{color:#C9B79C; font-weight:500;}
+  .brandmark span.sep{color:#BFAEDB; font-weight:500;}
   .brandbar .stamp{
-    font-size:10.5px; color:#A08B72; letter-spacing:0.02em;
+    font-size:10.5px; color:#A08FB8; letter-spacing:0.02em;
   }
 
   /* ---------- 탭 ---------- */
@@ -75,7 +77,7 @@
     position:sticky; top:0; z-index:30;
     display:grid; grid-template-columns:1fr 1fr; gap:5px;
     padding:6px; margin:0 0 12px;
-    background:rgba(251,246,236,.92);
+    background:rgba(251,247,255,.92);
     border:1px solid var(--line);
     border-radius:16px;
     box-shadow:var(--shadow-sm);
@@ -84,7 +86,7 @@
   }
   .tabbar button{
     appearance:none; border:0; background:transparent;
-    font:inherit; font-size:13px; font-weight:700; color:#9A8368;
+    font:inherit; font-size:13px; font-weight:700; color:#9182B0;
     padding:9px 4px; border-radius:11px; cursor:pointer;
     transition:background .22s ease, color .22s ease, box-shadow .22s ease;
     display:flex; align-items:center; justify-content:center; gap:5px;
@@ -92,14 +94,14 @@
   }
   .tabbar button .em{font-size:14px;}
   .tabbar button[aria-selected="true"]{
-    color:#4A3623;
-    background:linear-gradient(180deg,#FFFDF8,#FBF1DF);
-    box-shadow:0 1px 2px rgba(120,88,48,.10), 0 0 0 1px #E9D9BE inset;
+    color:var(--purple-deep);
+    background:linear-gradient(180deg,#FFFDFF,#F3EAFC);
+    box-shadow:0 1px 2px rgba(92,62,140,.10), 0 0 0 1px #E2D5F4 inset;
   }
 
   /* ---------- 히어로 ---------- */
   .hero{
-    background:linear-gradient(168deg,#FFFDF8 0%,#FDF6E9 100%);
+    background:linear-gradient(168deg,#FFFDFF 0%,#FAF5FF 100%);
     border:1px solid var(--line);
     border-radius:22px;
     padding:16px 16px 15px;
@@ -109,20 +111,20 @@
   }
   .hero::after{
     content:""; position:absolute; right:-40px; top:-55px; width:150px; height:150px;
-    background:radial-gradient(circle at center, rgba(200,225,178,.45), transparent 68%);
+    background:radial-gradient(circle at center, rgba(199,180,230,.55), transparent 68%);
     pointer-events:none;
   }
   .hero .kicker{
     display:inline-flex; align-items:center; gap:6px;
-    font-size:11.5px; font-weight:800; color:#7E6549;
-    background:#F6EBD8; border:1px solid #EEDFC3;
+    font-size:11.5px; font-weight:800; color:#6A4E9E;
+    background:#F3EBFD; border:1px solid #E4D6F6;
     padding:4px 9px; border-radius:999px;
   }
   .hero h1{
     font-size:21px; line-height:1.34; margin:10px 0 7px;
-    letter-spacing:-0.025em; font-weight:800; color:#3F2E1D;
+    letter-spacing:-0.025em; font-weight:800; color:var(--purple-deep);
   }
-  .hero h1 em{font-style:normal; color:var(--caramel-d);}
+  .hero h1 em{font-style:normal; color:var(--purple-d);}
   .hero p.desc{
     margin:0; font-size:12.5px; line-height:1.6; color:var(--sub);
     max-width:30em;
@@ -130,20 +132,20 @@
   .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px;}
   .chip{
     display:inline-flex; align-items:center; gap:5px;
-    font-size:11px; font-weight:600; color:#6E5940;
-    background:#FFFCF6; border:1px solid var(--line);
+    font-size:11px; font-weight:600; color:#6B5C8A;
+    background:#FFFDFF; border:1px solid var(--line);
     padding:5px 9px; border-radius:999px;
-    box-shadow:0 1px 1px rgba(120,88,48,.03);
+    box-shadow:0 1px 1px rgba(92,62,140,.03);
   }
-  .chip.live{border-color:#DCE8CB; background:#F8FBF2; color:#5D7444;}
+  .chip.live{border-color:#DFD0F7; background:#F8F3FF; color:#6B4BA6;}
   .dot-live{
-    width:6px; height:6px; border-radius:50%; background:#88B060;
-    box-shadow:0 0 0 0 rgba(136,176,96,.55); animation:pulse 2.4s infinite;
+    width:6px; height:6px; border-radius:50%; background:#9B76DE;
+    box-shadow:0 0 0 0 rgba(155,118,222,.55); animation:pulse 2.4s infinite;
   }
   @keyframes pulse{
-    0%{box-shadow:0 0 0 0 rgba(136,176,96,.5);}
-    70%{box-shadow:0 0 0 6px rgba(136,176,96,0);}
-    100%{box-shadow:0 0 0 0 rgba(136,176,96,0);}
+    0%{box-shadow:0 0 0 0 rgba(155,118,222,.5);}
+    70%{box-shadow:0 0 0 6px rgba(155,118,222,0);}
+    100%{box-shadow:0 0 0 0 rgba(155,118,222,0);}
   }
 
   /* ---------- 사무실 지도 ---------- */
@@ -159,7 +161,7 @@
     position:relative;
     border-radius:16px;
     overflow:hidden;
-    background:#F7EEDF;
+    background:#F3EAFB;
     line-height:0;
   }
   .map img{
@@ -170,35 +172,35 @@
   .pin{
     position:absolute;
     transform:translate(-50%,-50%);
-    appearance:none; border:1px solid #E4D3B7;
-    background:rgba(255,253,248,.94);
-    color:#6B563D;
+    appearance:none; border:1px solid #E0D3F3;
+    background:rgba(255,253,255,.95);
+    color:#5B4880;
     font:inherit; font-size:10.5px; font-weight:700;
     letter-spacing:-0.02em; line-height:1;
     padding:5px 8px 5px 5px; border-radius:999px;
     display:flex; align-items:center; gap:4px;
     cursor:pointer; white-space:nowrap;
-    box-shadow:0 2px 6px rgba(112,80,44,.16);
+    box-shadow:0 2px 6px rgba(92,62,140,.18);
     transition:transform .18s ease, background .22s ease, color .22s ease, box-shadow .22s ease;
     backdrop-filter:blur(3px);
   }
   .pin .em{font-size:11px; line-height:1;}
   .pin[aria-pressed="true"]{
-    background:linear-gradient(165deg,#D9A566,#C08A4A);
-    border-color:#B37F3F;
-    color:#FFFCF4;
+    background:linear-gradient(165deg,#B394E6,#8B63CC);
+    border-color:#7E56BC;
+    color:#FFFDFF;
     transform:translate(-50%,-50%) scale(1.06);
-    box-shadow:0 4px 12px rgba(160,110,55,.42), 0 0 0 3px rgba(216,165,102,.18);
+    box-shadow:0 4px 12px rgba(123,84,196,.42), 0 0 0 3px rgba(179,148,230,.20);
   }
   .pin:active{transform:translate(-50%,-50%) scale(.97);}
   .map .hint{
     position:absolute; left:50%; bottom:6px; transform:translateX(-50%);
-    font-size:9px; line-height:1; color:#A5917A;
-    background:rgba(255,252,246,.8); border-radius:999px; padding:4px 8px;
+    font-size:9px; line-height:1; color:#9C8EB8;
+    background:rgba(255,253,255,.82); border-radius:999px; padding:4px 8px;
     white-space:nowrap; letter-spacing:0.01em;
   }
   .mapcap{
-    text-align:center; font-size:10.5px; color:#A08C74;
+    text-align:center; font-size:10.5px; color:#9C8EB8;
     padding:9px 4px 10px; margin:0;
   }
 
@@ -220,100 +222,100 @@
   .dicon{
     width:42px; height:42px; flex:0 0 42px; border-radius:14px;
     display:grid; place-items:center; font-size:20px;
-    background:linear-gradient(160deg,#F8EFDD,#F1E1C6);
-    border:1px solid #EEDFC3;
+    background:linear-gradient(160deg,#F5EDFD,#EADEF8);
+    border:1px solid #E5D7F6;
   }
   .dmeta{flex:1 1 auto; min-width:0;}
   .dmeta .num{
     font-size:9.5px; font-weight:800; letter-spacing:0.08em;
-    color:#B49A78; text-transform:uppercase;
+    color:#A794C9; text-transform:uppercase;
   }
   .dmeta h2{
     margin:2px 0 2px; font-size:16px; font-weight:800; letter-spacing:-0.02em;
-    color:#3F2E1D; line-height:1.25;
+    color:var(--purple-deep); line-height:1.25;
   }
   .dmeta .sub{margin:0; font-size:11.5px; color:var(--sub); line-height:1.5;}
   .state{
     flex:0 0 auto; align-self:center;
-    font-size:10px; font-weight:800; color:#5D7444;
-    background:#F4F9EC; border:1px solid #DDE8CB;
+    font-size:10px; font-weight:800; color:#6B4BA6;
+    background:#F4EEFD; border:1px solid #E1D3F6;
     padding:4px 8px; border-radius:999px; white-space:nowrap;
   }
-  .state.idle{color:#8C7355; background:#FBF4E7; border-color:#EEE0C8;}
+  .state.idle{color:#8C7DA8; background:#F8F4FD; border-color:#EAE2F6;}
   .sec{margin-top:14px;}
   .sec h3{
     display:flex; align-items:center; gap:6px;
-    margin:0 0 7px; font-size:11px; font-weight:800; color:#8B7659;
+    margin:0 0 7px; font-size:11px; font-weight:800; color:#8474A4;
     letter-spacing:0.02em;
   }
   .sec h3 .cnt{
-    font-size:9.5px; color:#A9927A; background:#F6EEDF;
+    font-size:9.5px; color:#9D8CB8; background:#F4EEFC;
     padding:1.5px 6px; border-radius:999px; font-weight:700;
   }
   ul.list{list-style:none; margin:0; padding:0;
-    border:1px solid var(--line-2); border-radius:14px; overflow:hidden; background:#FFFEFA;}
+    border:1px solid var(--line-2); border-radius:14px; overflow:hidden; background:#FFFDFF;}
   ul.list li{
     display:flex; gap:8px; align-items:flex-start;
-    padding:9px 11px; font-size:12.5px; line-height:1.5; color:#4F3E2C;
+    padding:9px 11px; font-size:12.5px; line-height:1.5; color:#4A3D66;
   }
-  ul.list li + li{border-top:1px dashed #F0E5D2;}
+  ul.list li + li{border-top:1px dashed #F0E9FA;}
   ul.list li .tick{
     flex:0 0 auto; width:15px; height:15px; margin-top:1px; border-radius:50%;
-    background:#EFF6E4; color:#6E8C4C; display:grid; place-items:center;
-    font-size:9px; font-weight:900; border:1px solid #DDE9CB;
+    background:#F1EAFB; color:#7B54C0; display:grid; place-items:center;
+    font-size:9px; font-weight:900; border:1px solid #E3D7F5;
   }
-  ul.list li .tick.now{background:#FDF3E2; color:#B47F33; border-color:#F0DFC0;}
+  ul.list li .tick.now{background:#FDF3E4; color:var(--honey); border-color:#F0DFC0;}
   ul.list li .txt{flex:1 1 auto; min-width:0;}
   ul.list li .meta{
     display:inline-block; margin-left:4px; font-size:10px; font-weight:700;
-    color:#A2865F; background:#F8F1E2; border-radius:6px; padding:1px 5px;
+    color:#7E6BA8; background:#F4EFFB; border-radius:6px; padding:1px 5px;
     white-space:nowrap;
   }
   .nextbox{
     display:flex; gap:8px; align-items:flex-start;
-    background:linear-gradient(165deg,#FDF6E7,#FAF0DC);
-    border:1px dashed #E6D2AC; border-radius:14px;
-    padding:10px 11px; font-size:12.5px; line-height:1.5; color:#5B4526;
+    background:linear-gradient(165deg,#F8F3FF,#F1E9FB);
+    border:1px dashed #DCCDF2; border-radius:14px;
+    padding:10px 11px; font-size:12.5px; line-height:1.5; color:#4B3A6E;
   }
-  .nextbox .arrow{color:#C08A4A; font-weight:900; flex:0 0 auto;}
+  .nextbox .arrow{color:var(--purple); font-weight:900; flex:0 0 auto;}
   .waitbox{
     display:flex; gap:8px; align-items:center;
-    background:#FCF7EE; border:1px solid #EFE3CD; border-radius:14px;
-    padding:10px 11px; font-size:12.5px; line-height:1.5; color:#6F5A40;
+    background:#FAF6FE; border:1px solid #E9DFF7; border-radius:14px;
+    padding:10px 11px; font-size:12.5px; line-height:1.5; color:#63537F;
   }
   .waitbox .hourglass{font-size:12px;}
   .mini{display:flex; flex-direction:column; gap:4px;}
   .mini-row{
     display:flex; align-items:center; gap:8px;
-    padding:8px 10px; border-radius:11px; background:#FFFEFA;
-    border:1px solid var(--line-2); font-size:12px; color:#4F3E2C;
+    padding:8px 10px; border-radius:11px; background:#FFFDFF;
+    border:1px solid var(--line-2); font-size:12px; color:#4A3D66;
   }
   .mini-row b{font-weight:700; flex:1 1 auto;}
-  .mini-row i{font-style:normal; font-size:10.5px; color:#9A8161; font-weight:700;}
+  .mini-row i{font-style:normal; font-size:10.5px; color:#8D7CAE; font-weight:700;}
   .gotab{
     margin-top:10px; width:100%; appearance:none;
-    border:1px solid #E9D9BE; border-radius:12px;
-    background:linear-gradient(180deg,#FFFDF8,#F9F0DE);
-    color:#8A5F2A; font:inherit; font-size:12px; font-weight:800;
+    border:1px solid #E2D5F4; border-radius:12px;
+    background:linear-gradient(180deg,#FFFDFF,#F6F0FD);
+    color:var(--purple-d); font:inherit; font-size:12px; font-weight:800;
     padding:10px; cursor:pointer;
   }
-  .gotab:active{background:#F6E9D2;}
+  .gotab:active{background:#F0E7FB;}
 
   /* ---------- 스케줄 ---------- */
   .schead{
-    background:linear-gradient(168deg,#FFFDF8,#FDF6E9);
+    background:linear-gradient(168deg,#FFFDFF,#FAF5FF);
     border:1px solid var(--line); border-radius:22px;
     padding:16px 16px 14px; box-shadow:var(--shadow-md);
   }
   .schead .kicker{
     display:inline-flex; align-items:center; gap:6px;
-    font-size:11.5px; font-weight:800; color:#7E6549;
-    background:#F6EBD8; border:1px solid #EEDFC3;
+    font-size:11.5px; font-weight:800; color:#6A4E9E;
+    background:#F3EBFD; border:1px solid #E4D6F6;
     padding:4px 9px; border-radius:999px;
   }
   .schead h1{
     font-size:20px; line-height:1.35; margin:10px 0 6px;
-    letter-spacing:-0.025em; font-weight:800; color:#3F2E1D;
+    letter-spacing:-0.025em; font-weight:800; color:var(--purple-deep);
   }
   .schead p{margin:0; font-size:12.5px; line-height:1.6; color:var(--sub);}
   .schedlist{display:flex; flex-direction:column; gap:9px; margin-top:12px;}
@@ -326,44 +328,44 @@
   .scard .ic{
     width:34px; height:34px; flex:0 0 34px; border-radius:11px;
     display:grid; place-items:center; font-size:17px;
-    background:linear-gradient(160deg,#F8EFDD,#F1E2C8);
-    border:1px solid #EEDFC3;
+    background:linear-gradient(160deg,#F5EDFD,#EADEF8);
+    border:1px solid #E5D7F6;
   }
   .scard .tt{flex:1 1 auto; min-width:0;}
   .scard .tt b{
-    display:block; font-size:13.5px; font-weight:800; color:#3F2E1D;
+    display:block; font-size:13.5px; font-weight:800; color:var(--purple-deep);
     letter-spacing:-0.02em; line-height:1.3;
   }
-  .scard .tt span{font-size:10.5px; color:#A08B71; font-weight:600;}
+  .scard .tt span{font-size:10.5px; color:#9C8EB8; font-weight:600;}
   .times{
     flex:0 0 auto; text-align:right;
-    font-size:10.5px; font-weight:800; color:#8A5F2A;
-    background:#FBF2E1; border:1px solid #EFE0C5;
-    padding:4px 8px; border-radius:9px; line-height:1.2;
+    font-size:10.5px; font-weight:800; color:var(--purple-d);
+    background:#F5EFFC; border:1px solid #E6DAF6;
+    padding:4px 8px; border-radius:9px;
     font-variant-numeric:tabular-nums; white-space:nowrap; line-height:1.25;
   }
   .scard .body{
-    margin:9px 0 0; font-size:12px; line-height:1.55; color:#6B5844;
+    margin:9px 0 0; font-size:12px; line-height:1.55; color:#5E5080;
   }
   .scard .foot{
     display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center;
-    margin-top:9px; padding-top:8px; border-top:1px dashed #F0E5D2;
-    font-size:10px; color:#A08B71; font-variant-numeric:tabular-nums;
+    margin-top:9px; padding-top:8px; border-top:1px dashed #F0E9FA;
+    font-size:10px; color:#9C8EB8; font-variant-numeric:tabular-nums;
   }
   .scard .foot .st{
     display:inline-flex; align-items:center; gap:4px;
-    font-weight:800; color:#5D7444;
+    font-weight:800; color:#6B4BA6;
   }
-  .scard .foot .st.wait{color:#A2865F;}
+  .scard .foot .st.wait{color:#8D7CAE;}
   .scard .foot .st .dot-live{width:5px; height:5px;}
   .note{
     margin-top:12px; padding:12px 13px;
-    background:#FBF3E4; border:1px dashed #E7D5B6; border-radius:16px;
-    font-size:11.5px; line-height:1.6; color:#7A6449;
+    background:#F7F2FD; border:1px dashed #E0D2F5; border-radius:16px;
+    font-size:11.5px; line-height:1.6; color:#6A5A87;
   }
-  .note b{color:#5D452A;}
+  .note b{color:#4B3A6E;}
   footer{
-    text-align:center; font-size:10px; color:#B09B80;
+    text-align:center; font-size:10px; color:#A99AC2;
     padding:18px 0 4px; letter-spacing:0.01em;
   }
   [hidden]{display:none !important;}
@@ -394,9 +396,9 @@
   <!-- ============ 탭 1 : 비서실 본부 ============ -->
   <section id="panel-office" role="tabpanel" aria-labelledby="tab-office">
     <div class="hero">
-      <div class="kicker">🏢 비비안 비서실 본부</div>
+      <div class="kicker">🐾 비비안 비서실 본부</div>
       <h1>대표님, <em>5개 파트</em>가<br>대기 중이에요</h1>
-      <p class="desc">방 안의 캐릭터를 눌러 보세요. 파트별 최근 보고와 진행 상황을 바로 볼 수 있어요.</p>
+      <p class="desc">사무실에 앉은 고양이·강아지 직원을 눌러 보세요. 파트별 최근 보고와 진행 상황을 바로 볼 수 있어요.</p>
       <div class="chips">
         <span class="chip live"><span class="dot-live"></span> 5개 파트 가동</span>
         <span class="chip">🥒 총괄 비서 : 오이</span>
@@ -406,12 +408,12 @@
 
     <div class="mapcard">
       <div class="map">
-        <img src="office-map.png" alt="비비안 비서실 아이소메트릭 지도" width="1254" height="1254">
-        <button class="pin" data-part="0" aria-pressed="true" aria-label="디지털 상품·수익화 파트" style="left:25%; top:44%;"><span class="em">📘</span>디지털 상품</button>
-        <button class="pin" data-part="1" aria-pressed="false" aria-label="블로그·제휴 파트" style="left:76%; top:44.5%;"><span class="em">✍️</span>블로그·제휴</button>
-        <button class="pin" data-part="2" aria-pressed="false" aria-label="역이민·행정 파트" style="left:19%; top:60%;"><span class="em">💍</span>역이민·행정</button>
-        <button class="pin" data-part="3" aria-pressed="false" aria-label="호주 직장·생활 파트" style="left:80%; top:63%;"><span class="em">🇦🇺</span>호주 생활</button>
-        <button class="pin" data-part="4" aria-pressed="false" aria-label="자동 가동 루틴 파트" style="left:47%; top:85%;"><span class="em">⏰</span>자동 루틴</button>
+        <img src="office-map.png" alt="비비안 비서실 아이소메트릭 지도 — 보라색 오이와 고양이·강아지 직원들" width="1254" height="1254">
+        <button class="pin" data-part="0" aria-pressed="true" aria-label="디지털 상품·수익화 파트" style="left:22%; top:41%;"><span class="em">📘</span>디지털 상품</button>
+        <button class="pin" data-part="1" aria-pressed="false" aria-label="블로그·제휴 파트" style="left:73%; top:41%;"><span class="em">✍️</span>블로그·제휴</button>
+        <button class="pin" data-part="2" aria-pressed="false" aria-label="역이민·행정 파트" style="left:20%; top:60%;"><span class="em">💍</span>역이민·행정</button>
+        <button class="pin" data-part="3" aria-pressed="false" aria-label="호주 직장·생활 파트" style="left:80%; top:60%;"><span class="em">🇦🇺</span>호주 생활</button>
+        <button class="pin" data-part="4" aria-pressed="false" aria-label="자동 가동 루틴 파트" style="left:50%; top:72%;"><span class="em">⏰</span>자동 루틴</button>
       </div>
       <p class="mapcap">궁금한 파트를 탭하면 최근 보고가 열려요</p>
     </div>
