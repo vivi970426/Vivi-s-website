@@ -134,20 +134,22 @@
     position:absolute; transform:translate(-50%,-50%); outline:none;
     appearance:none; cursor:pointer; white-space:nowrap;
     display:inline-flex; align-items:center; gap:6px;
-    font:inherit; font-size:10.5px; font-weight:700; letter-spacing:-0.02em; line-height:1;
+    font:inherit; font-size:11px; font-weight:700; letter-spacing:-0.02em; line-height:1;
     color:var(--ink-2);
     background:rgba(255,255,255,.96);
     border:1px solid rgba(255,255,255,.85);
-    padding:5px 9px 5px 7px; border-radius:999px;
+    padding:7px 11px 7px 9px; border-radius:999px;
     outline:none;
     box-shadow:0 3px 10px rgba(80,60,40,.16);
     transition:transform .18s ease, background .22s ease, color .22s ease, box-shadow .22s ease;
     backdrop-filter:blur(4px);
   }
   .pin .pdot{width:7px; height:7px; border-radius:50%; flex:0 0 7px;}
-  .pin[data-zone="desk"] .pdot{background:var(--sand);}
-  .pin[data-zone="meet"] .pdot{background:var(--rose-l);}
-  .pin[data-zone="lounge"] .pdot{background:var(--sage);}
+  .pin[data-part="digital"] .pdot{background:var(--sand);}
+  .pin[data-part="blog"] .pdot{background:var(--rose-l);}
+  .pin[data-part="visa"] .pdot{background:var(--sage);}
+  .pin[data-part="oz"] .pdot{background:#CBAE8C;}
+  .pin[data-part="routine"] .pdot{background:#D9A7AE;}
   .pin[aria-pressed="true"]{
     background:#3C342C; color:#fff; border-color:rgba(255,255,255,.14);
     transform:translate(-50%,-50%) scale(1.04);
@@ -169,6 +171,29 @@
   .space.rise{animation:rise .34s cubic-bezier(.22,.9,.32,1);}
   @keyframes rise{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
   .space .sh{display:flex; align-items:flex-start; gap:9px;}
+  .space .sh .pic{
+    width:38px; height:38px; flex:0 0 38px; border-radius:13px;
+    display:grid; place-items:center; font-size:18px;
+    background:#FBF7F1; border:1px solid var(--line);
+  }
+  .dlist{margin:13px 0 0; padding:0; list-style:none; border-top:1px solid var(--line-soft);}
+  .dlist li{
+    display:flex; align-items:baseline; gap:8px;
+    padding:9px 0 9px 14px; position:relative;
+    font-size:11.5px; line-height:1.5; color:var(--ink-2);
+  }
+  .dlist li + li{border-top:1px dashed var(--line-soft);}
+  .dlist li::before{
+    content:""; position:absolute; left:2px; top:15px;
+    width:5px; height:5px; border-radius:50%; background:var(--sand);
+  }
+  .dlist li.now::before{background:var(--rose);}
+  .dlist li .dt{flex:1 1 auto; min-width:0;}
+  .dlist li em{
+    flex:0 0 auto; font-style:normal; font-size:9.5px; font-weight:700;
+    color:var(--rose-ink); background:var(--rose-soft); border:1px solid #F6E2E7;
+    border-radius:999px; padding:1.5px 6px; white-space:nowrap;
+  }
   .space .sh .zdot{
     width:9px; height:9px; margin-top:6px; border-radius:50%; flex:0 0 9px;
     background:var(--sand);
@@ -384,19 +409,21 @@
   <!-- ============ 오피스 맵 ============ -->
   <section id="panel-map" role="tabpanel" aria-labelledby="tab-map">
     <div class="sechead">
-      <h2>오피스 맵 <span class="n">3개 공간 · 5개 파트</span></h2>
-      <p>지휘실 · 대회의실 · 라운지, 세 공간에서 다섯 파트가 움직입니다.</p>
+      <h2>오피스 맵 <span class="n">5개 자리 · 5개 파트</span></h2>
+      <p>다섯 직원이 한 자리씩 맡았어요. 이름표를 누르면 그 자리 일이 열려요.</p>
     </div>
 
     <div class="mapcard">
       <div class="map">
-        <img src="office-map.png" alt="클레이 3D 오이 비서실 — 회의 테이블, 듀얼 모니터 지휘실 책상, 소파 라운지에서 강아지와 고양이들이 일하는 미니어처 사무실" width="1402" height="1122">
-        <button class="pin" data-zone="desk" aria-pressed="true" aria-controls="spacecard" aria-label="지휘실 담당 파트 보기" style="left:49%; top:45.5%;"><span class="pdot"></span>지휘실</button>
-        <button class="pin" data-zone="meet" aria-pressed="false" aria-controls="spacecard" aria-label="대회의실 담당 파트 보기" style="left:22%; top:50.5%;"><span class="pdot"></span>대회의실</button>
-        <button class="pin" data-zone="lounge" aria-pressed="false" aria-controls="spacecard" aria-label="라운지 담당 파트 보기" style="left:83%; top:65%;"><span class="pdot"></span>라운지</button>
+        <img src="office-map.png" alt="클레이 3D 오이 비서실 — 다섯 자리에서 강아지와 고양이 직원 다섯이 각자 노트북과 서류를 보며 일하는 미니어처 사무실" width="1000" height="800">
+        <button class="pin" data-part="digital" aria-pressed="true" aria-controls="spacecard" aria-label="디지털 상품 자리 보기" style="left:32.5%; top:15%;"><span class="pdot"></span>디지털 상품</button>
+        <button class="pin" data-part="blog" aria-pressed="false" aria-controls="spacecard" aria-label="블로그·제휴 자리 보기" style="left:51.5%; top:48%;"><span class="pdot"></span>블로그·제휴</button>
+        <button class="pin" data-part="visa" aria-pressed="false" aria-controls="spacecard" aria-label="역이민·행정 자리 보기" style="left:27.5%; top:82%;"><span class="pdot"></span>역이민·행정</button>
+        <button class="pin" data-part="oz" aria-pressed="false" aria-controls="spacecard" aria-label="호주 직장 자리 보기" style="left:71%; top:13.5%;"><span class="pdot"></span>호주 직장</button>
+        <button class="pin" data-part="routine" aria-pressed="false" aria-controls="spacecard" aria-label="자동 루틴 자리 보기" style="left:70%; top:82%;"><span class="pdot"></span>자동 루틴</button>
       </div>
       <div class="mapfoot">
-        <span>공간을 누르면 담당 파트가 열려요</span>
+        <span>이름표를 누르면 그 자리 일이 열려요</span>
         <span><b>클레이 3D</b> 미니어처</span>
       </div>
     </div>
@@ -446,8 +473,8 @@
         <p class="body">한 시간마다 메일을 확인해요. Randstad 답장이 오면 바로 알려드릴게요.</p>
         <div class="foot">
           <span class="st"><span class="d"></span>가동 중</span>
-          <span>마지막 11/28 15:55</span>
-          <span>다음 16:55</span>
+          <span>마지막 11/28 16:55</span>
+          <span>다음 17:55</span>
         </div>
       </article>
 
@@ -580,17 +607,21 @@
   /* ---------- 데이터 ---------- */
   var PARTS = [
     {
-      emoji:"📘", num:"PART 01", name:"디지털 상품·수익화", zone:"desk",
+      key:"digital", pin:"디지털 상품", color:"var(--sand)",
+      emoji:"📘", num:"PART 01", name:"디지털 상품·수익화",
       sub:"전자책 2권 완성 · 이제 판매 채널만 남았어요",
+      desc:"노트북과 원고 뭉치가 놓인 자리. 전자책 두 권을 끝내고 판매를 준비해요.",
       items:[
-        {t:"『리얼 호주식 생활영어 100』 PDF 완성", m:"18쪽"},
-        {t:"『호주 유아 에듀케이터 완전정복』 PDF 완성", m:"24쪽"}
+        {t:"1호 『호주 유아 에듀케이터 취업·자격·생활·실무영어 완전정복』", m:"45쪽 완료"},
+        {t:"2호 『리얼 호주식 생활영어 100』", m:"18쪽 완료"}
       ],
       next:"판매 채널 세팅 — 리틀리 · 포스타입 · 크몽"
     },
     {
-      emoji:"✍️", num:"PART 02", name:"블로그·제휴", zone:"meet",
+      key:"blog", pin:"블로그·제휴", color:"var(--rose-l)",
+      emoji:"✍️", num:"PART 02", name:"블로그·제휴",
       sub:"발행 2편 · 서로이웃 20명 · 제휴 재심사 요청",
+      desc:"수첩과 카메라를 옆에 두고 글을 쓰는 자리예요.",
       items:[
         {t:"‘no worries’ 정보글·후기글 2편 발행"},
         {t:"타겟 서로이웃 20명 신청 완료"},
@@ -599,8 +630,10 @@
       wait:"트립닷컴 제휴 회신을 기다리고 있어요 — 오면 바로 알려드려요"
     },
     {
-      emoji:"💍", num:"PART 03", name:"역이민·행정", zone:"meet",
+      key:"visa", pin:"역이민·행정", color:"var(--sage)",
+      emoji:"💍", num:"PART 03", name:"역이민·행정",
       sub:"혼인신고 · F-6 비자 · 라떼와 고양이 이주",
+      desc:"서류와 여권을 펼쳐 두는 자리. 11/30 혼인신고부터 이어가요.",
       items:[
         {t:"11/30(월) 성북구청 혼인신고", m:"준비물 완비"},
         {t:"F-6 비자 2028년 1~3월 입국 계획"},
@@ -609,8 +642,10 @@
       wait:"건강보험 피부양자 확인 결과를 기다리고 있어요"
     },
     {
-      emoji:"🦘", num:"PART 04", name:"호주 직장·생활", zone:"lounge",
+      key:"oz", pin:"호주 직장", color:"#CBAE8C",
+      emoji:"🦘", num:"PART 04", name:"호주 직장·생활",
       sub:"귀국 준비 마무리 · 12/3 JQ54",
+      desc:"헤드폰을 쓰고 전화를 받는 자리. 12/3 출국 준비를 챙겨요.",
       items:[
         {t:"Sleep Smart 2027 수료 완료", m:"월요일 브리즈번 07시 예약발송"},
         {t:"라떼 Scratch 사료 배달 완료", m:"11/28 · 호주 집"},
@@ -620,8 +655,10 @@
       next:"Randstad 백페이 회신 감시 중 (매 1시간)"
     },
     {
-      emoji:"⏰", num:"PART 05", name:"자동 루틴", zone:"desk",
+      key:"routine", pin:"자동 루틴", color:"#D9A7AE",
+      emoji:"⏰", num:"PART 05", name:"자동 루틴",
       sub:"등록된 스케줄 5개가 알아서 움직여요",
+      desc:"알람시계와 체크리스트가 놓인 자리. 스케줄이 여기서 돌아가요.",
       mini:[
         {em:"☀️", n:"매일 아침 브리핑", t:"매일 08:28"},
         {em:"💰", n:"Randstad 백페이 회신 감시", t:"매 1시간"},
@@ -633,25 +670,11 @@
     }
   ];
 
-  var SPACES = {
-    desk:{
-      name:"지휘실", color:"var(--sand)",
-      desc:"듀얼 모니터 앞, 오이가 총괄하는 자리예요. 수익화와 자동 루틴이 여기서 돌아가요.",
-      next:"판매 채널 세팅과 스케줄 5개 — 오이가 계속 보고 있어요."
-    },
-    meet:{
-      name:"대회의실", color:"var(--rose-l)",
-      desc:"둥근 테이블에 앉아 다음 수를 그리는 곳. 콘텐츠와 역이민 행정을 여기서 정리해요.",
-      next:"트립닷컴 회신과 건강보험 확인 — 오면 바로 말씀드릴게요."
-    },
-    lounge:{
-      name:"라운지", color:"var(--sage)",
-      desc:"소파에 몸을 맡기고 호주 생활의 마무리를 챙기는 곳이에요.",
-      next:"12/3 귀국과 12/7 블루카드 — 두 가지만 남았어요."
-    }
-  };
-
   function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+  function partOf(key){
+    for (var i = 0; i < PARTS.length; i++){ if (PARTS[i].key === key) return PARTS[i]; }
+    return PARTS[0];
+  }
 
   /* ---------- 오늘 날짜 칩 ---------- */
   (function(){
@@ -683,23 +706,28 @@
   var pins = Array.prototype.slice.call(document.querySelectorAll(".pin"));
 
   function renderSpace(key){
-    var sp = SPACES[key];
-    var list = PARTS.filter(function(p){ return p.zone === key; });
+    var p = partOf(key);
     var html = "";
-    html += '<div class="sh"><span class="zdot" style="background:' + sp.color + '"></span><div class="zt">';
-    html +=   '<h3>' + esc(sp.name) + '</h3><p>' + esc(sp.desc) + '</p>';
+    html += '<div class="sh"><div class="pic">' + p.emoji + '</div><div class="zt">';
+    html +=   '<h3>' + esc(p.name) + '</h3><p>' + esc(p.desc || p.sub) + '</p>';
     html += '</div></div>';
-    html += '<div class="rows">';
-    list.forEach(function(p){
-      html += '<div class="prow">';
-      html +=   '<div class="pic">' + p.emoji + '</div>';
-      html +=   '<div class="pt"><div class="pn"><b>' + esc(p.name) + '</b>';
-      html +=     '<span class="statepill"><i></i>가동 중</span></div>';
-      html +=     '<p class="ps">' + esc(p.sub) + '</p></div>';
+    if (p.items && p.items.length){
+      html += '<ul class="dlist">';
+      p.items.forEach(function(it){
+        html += '<li' + (it.now ? ' class="now"' : '') + '><span class="dt">' + esc(it.t) + '</span>' +
+                (it.m ? '<em>' + esc(it.m) + '</em>' : '') + '</li>';
+      });
+      html += '</ul>';
+    }
+    if (p.mini && p.mini.length){
+      html += '<div class="minilist">';
+      p.mini.forEach(function(m){
+        html += '<div class="minirow"><span>' + m.em + '</span><span class="mn">' + esc(m.n) + '</span><span class="mt">' + esc(m.t) + '</span></div>';
+      });
       html += '</div>';
-    });
-    html += '</div>';
-    html += '<div class="nextline"><span class="ar">→</span><div><b>다음</b> · ' + esc(sp.next) + '</div></div>';
+    }
+    if (p.next){ html += '<div class="nextline"><span class="ar">→</span><div><b>다음</b> · ' + esc(p.next) + '</div></div>'; }
+    if (p.wait){ html += '<div class="nextline"><span class="ar">·</span><div><b>기다리는 중</b> · ' + esc(p.wait) + '</div></div>'; }
     html += '<button class="gotab" type="button" data-goto="parts">다섯 파트 전체 보기 →</button>';
     spaceCard.innerHTML = html;
     spaceCard.classList.remove("rise");
@@ -708,11 +736,11 @@
   }
 
   function selectZone(key){
-    pins.forEach(function(p){ p.setAttribute("aria-pressed", String(p.dataset.zone === key)); });
+    pins.forEach(function(p){ p.setAttribute("aria-pressed", String(p.dataset.part === key)); });
     renderSpace(key);
   }
   pins.forEach(function(p){
-    p.addEventListener("click", function(){ selectZone(p.dataset.zone); });
+    p.addEventListener("click", function(){ selectZone(p.dataset.part); });
   });
 
   /* ---------- 비서현황 ---------- */
@@ -774,7 +802,7 @@
   });
 
   /* ---------- 시작 ---------- */
-  selectZone("desk");
+  selectZone("digital");
   var hash = (location.hash || "").replace("#","");
   showTab(panels[hash] ? hash : "map", {keepScroll:true});
 })();
