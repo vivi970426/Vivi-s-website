@@ -522,41 +522,41 @@
       </div>
       <div class="section-head">
         <h2 class="section-title">Lunch &amp; Dinner</h2>
-        <span class="row-note">Auto-adds Coles items via Settings</span>
+        <span class="row-note">Auto-adds items via Settings</span>
       </div>
       <div class="list" id="menu-plan-list"></div>
     </section>
   </main>
 
-  <!-- SETTINGS TAB (Recipes & Coles Auto-Add) -->
+  <!-- SETTINGS TAB (Recipes & Auto-Add) -->
   <main id="panel-settings" class="wrap hidden" style="padding:0;">
     <section class="card">
       <div class="section-head">
         <h2 class="section-title">Menu Auto-Add</h2>
-        <span class="row-note">Coles automation</span>
+        <span class="row-note">Automatic list sync</span>
       </div>
       <div class="toggle-row" style="margin-bottom:0;">
         <label for="menu-auto-add-toggle">
-          <span>Auto-add Coles ingredients when saving a meal</span>
+          <span>Auto-add ingredients when saving a meal</span>
         </label>
         <input id="menu-auto-add-toggle" type="checkbox" checked>
       </div>
     </section>
 
     <form class="add-bar" id="menu-form">
-      <div style="font-size:13px;font-weight:700;color:var(--text);">Add New Recipe (Coles)</div>
+      <div style="font-size:13px;font-weight:700;color:var(--text);">Add New Recipe</div>
       <div class="add-row">
         <input class="input input-grow" id="menu-name" type="text" placeholder="Dish name (e.g. Bolognese, Kimchi stew)" autocomplete="off" required>
         <button class="btn btn-sm btn-accent" type="submit">Save</button>
       </div>
-      <input class="input" id="recipe-coles-search" type="text" placeholder="Search Coles ingredient to attach (e.g. dolmio bolognese, spaghetti)..." autocomplete="off">
+      <input class="input" id="recipe-coles-search" type="text" placeholder="Search ingredient to attach (Coles & Woolworths)..." autocomplete="off">
       <div id="recipe-coles-dd" class="search-dd hidden"></div>
       <div id="recipe-draft-ings" class="list" style="gap:4px;"></div>
     </form>
 
     <section class="card" id="menu-saved-card">
       <div class="section-head">
-        <h2 class="section-title">My Recipes (Coles)</h2>
+        <h2 class="section-title">My Recipes</h2>
         <span class="row-note">Tap to edit</span>
       </div>
       <div class="list" id="menu-list"></div>
@@ -835,7 +835,7 @@ function renderHero() {
     staples: ["Regular Staples", "📋", (state.staples || []).length, "saved", "Tap + to add"],
     deals: ["1/2 Price Deals", "🏷️", deals.length, "specials", "Coles · Woolies"],
     menu: ["This Week's Menu", "🍲", Object.keys(state.mealPlan || {}).length, "days", "Lunch & Dinner"],
-    settings: ["Recipe Settings", "⚙️", getRecipes().length, "recipes", "Coles auto-add"]
+    settings: ["Recipe Settings", "⚙️", getRecipes().length, "recipes", "Auto-add items"]
   };
   const [t, e, n, u, p] = titles[activeTab] || titles.week;
   document.getElementById("hero-title").textContent = t;
@@ -1116,7 +1116,7 @@ function resolveToColesProduct(ing) {
   if (ing && typeof ing === "object" && ing.name) {
     return {
       name: ing.name,
-      store: "Coles",
+      store: ing.store || "Coles",
       price: typeof ing.price === "number" ? ing.price : null,
       was: typeof ing.was === "number" ? ing.was : null,
       pct: typeof ing.pct === "number" ? ing.pct : null,
@@ -1128,15 +1128,13 @@ function resolveToColesProduct(ing) {
   const matches = searchCatalogColes(q, 1);
   if (matches.length) {
     const m = matches[0];
-    return { name: m.n, store: "Coles", price: m.p || null, was: m.w || null, pct: m.pct || null, img: m.i || "" };
+    return { name: m.n, store: m.s || "Coles", price: m.p || null, was: m.w || null, pct: m.pct || null, img: m.i || "" };
   }
   return { name: q, store: "Coles", price: null, was: null, pct: null, img: "" };
 }
 
-function searchCatalogColes(rawQuery, limit = 15) {
-  const hits = searchCatalog(rawQuery, 45);
-  const colesOnly = hits.filter(x => (x.s || "Coles") === "Coles");
-  return (colesOnly.length ? colesOnly : hits).slice(0, limit);
+function searchCatalogColes(rawQuery, limit = 20) {
+  return searchCatalog(rawQuery, limit);
 }
 
 let draftRecipeIngs = [];
@@ -1147,7 +1145,7 @@ function renderDraftRecipeIngs() {
   el.innerHTML = "";
   draftRecipeIngs.forEach((ing, idx) => {
     el.appendChild(renderItemRow({
-      name: ing.name, store: "Coles", price: ing.price, was: ing.was, pct: ing.pct, img: ing.img
+      name: ing.name, store: ing.store || "Coles", price: ing.price, was: ing.was, pct: ing.pct, img: ing.img
     }, {
       noCheck: true,
       onDelete: () => {
@@ -1221,20 +1219,21 @@ function renderSettings() {
       drawLocal();
 
       const sIn = document.createElement("input");
-      sIn.className = "input"; sIn.type = "text"; sIn.placeholder = "Search Coles product to add...";
+      sIn.className = "input"; sIn.type = "text"; sIn.placeholder = "Search ingredient to add...";
       const sDd = document.createElement("div");
       sDd.className = "search-dd hidden";
       sIn.oninput = () => {
-        const ms = searchCatalogColes(sIn.value, 12);
+        const ms = searchCatalogColes(sIn.value, 15);
         if (!ms.length) { sDd.classList.add("hidden"); return; }
         sDd.innerHTML = "";
         ms.forEach(m => {
+          const st = m.s || "Coles";
           sDd.appendChild(renderItemRow({
-            name: m.n, store: "Coles", price: m.p, was: m.w, pct: m.pct, img: m.i
+            name: m.n, store: st, price: m.p, was: m.w, pct: m.pct, img: m.i
           }, {
             noCheck: true,
             onAdd: () => {
-              localIngs.push({ name: m.n, store: "Coles", price: m.p || null, was: m.w || null, pct: m.pct || null, img: m.i || "" });
+              localIngs.push({ name: m.n, store: st, price: m.p || null, was: m.w || null, pct: m.pct || null, img: m.i || "" });
               sIn.value = ""; sDd.classList.add("hidden");
               drawLocal();
             }
@@ -1345,7 +1344,7 @@ function renderMenu() {
             if (!state.items.some(i => !i.done && i.name.toLowerCase() === prod.name.toLowerCase())) {
               state.items.unshift({
                 id: "w" + Date.now() + Math.random().toString(36).slice(2,5),
-                name: prod.name, store: "Coles", price: prod.price, was: prod.was, pct: prod.pct, img: prod.img,
+                name: prod.name, store: prod.store || "Coles", price: prod.price, was: prod.was, pct: prod.pct, img: prod.img,
                 note: `for ${d.ko} ${d.en}`, done: false
               });
               addedCount++;
@@ -1676,12 +1675,13 @@ if (recipeColesIn && recipeColesDd) {
     if (!ms.length) { recipeColesDd.classList.add("hidden"); return; }
     recipeColesDd.innerHTML = "";
     ms.forEach(m => {
+      const st = m.s || "Coles";
       recipeColesDd.appendChild(renderItemRow({
-        name: m.n, store: "Coles", price: m.p, was: m.w, pct: m.pct, img: m.i
+        name: m.n, store: st, price: m.p, was: m.w, pct: m.pct, img: m.i
       }, {
         noCheck: true,
         onAdd: () => {
-          draftRecipeIngs.push({ name: m.n, store: "Coles", price: m.p || null, was: m.w || null, pct: m.pct || null, img: m.i || "" });
+          draftRecipeIngs.push({ name: m.n, store: st, price: m.p || null, was: m.w || null, pct: m.pct || null, img: m.i || "" });
           recipeColesIn.value = "";
           recipeColesDd.classList.add("hidden");
           renderDraftRecipeIngs();
