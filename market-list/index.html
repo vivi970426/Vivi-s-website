@@ -256,6 +256,7 @@
   .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
   .badge { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
   .badge-coles { background: var(--coles-soft); color: var(--coles); }
+  .badge-woolies { background: #E7F6EC; color: #0D6A35; }
   .badge-asian { background: #FFF4E5; color: #B45309; }
   .badge-other { background: var(--fill); color: var(--sub); }
   .badge-off { background: var(--terra-soft); color: var(--terra); }
@@ -412,13 +413,14 @@
 
     <form class="add-bar" id="week-form">
       <div class="add-row">
-        <input class="input input-grow" id="week-name" type="text" placeholder="Search Coles products or add item..." autocomplete="off" required>
+        <input class="input input-grow" id="week-name" type="text" placeholder="Search Coles or Woolworths..." autocomplete="off" required>
         <button class="btn btn-soft" id="week-more-btn" type="button" aria-label="More options" title="Store / Price / Note">⋯</button>
         <button class="btn btn-round" type="submit" aria-label="Add">+</button>
       </div>
       <div class="add-extras hidden" id="week-extras">
         <select class="select" id="week-store">
           <option value="Coles">Coles</option>
+          <option value="Woolworths">Woolworths</option>
           <option value="Asian Grocer">Asian Grocer</option>
           <option value="Other">Other</option>
         </select>
@@ -449,7 +451,7 @@
   <main id="panel-staples" class="wrap hidden" style="padding:0;">
     <form class="add-bar" id="staple-form">
       <div class="add-row">
-        <input class="input input-grow" id="staple-name" type="text" placeholder="Search Coles products or add staple..." autocomplete="off" required>
+        <input class="input input-grow" id="staple-name" type="text" placeholder="Search Coles or Woolworths..." autocomplete="off" required>
         <input class="input" id="staple-price" type="number" step="0.01" placeholder="$" style="width:76px;">
         <button class="btn btn-round" type="submit">+</button>
       </div>
@@ -464,13 +466,14 @@
   <!-- 1/2 PRICE TAB -->
   <main id="panel-deals" class="wrap hidden" style="padding:0;">
     <div class="add-bar">
-      <input class="input" id="deals-search" type="text" placeholder="Search 390+ Coles specials..." autocomplete="off">
+      <input class="input" id="deals-search" type="text" placeholder="Search Coles & Woolworths specials..." autocomplete="off">
+      <div class="filters" id="deals-store-filters"></div>
       <div class="filters" id="deals-tier-filters"></div>
       <div class="filters" id="deals-cat-filters"></div>
     </div>
     <section class="card">
       <div class="section-head">
-        <h2 class="section-title" id="deals-heading">Coles Specials</h2>
+        <h2 class="section-title" id="deals-heading">Specials</h2>
         <span class="row-note" id="deals-updated"></span>
       </div>
       <div class="list" id="deals-list"></div>
@@ -614,6 +617,7 @@ let catalog = [];
 let dealsUpdated = "";
 let activeTab = "week";
 let weekFilter = "All";
+let dealStore = "All";
 let dealTier = "all";
 let dealCat = "All";
 let dealLimit = 40;
@@ -737,7 +741,7 @@ function renderHero() {
   const titles = {
     week: ["This Week's List", "🛍️", left, "left", pct + "%"],
     staples: ["Regular Staples", "📋", (state.staples || []).length, "saved", "Tap + to add"],
-    deals: ["Coles 1/2 Price", "🏷️", deals.length, "specials", "Live snapshot"],
+    deals: ["1/2 Price Deals", "🏷️", deals.length, "specials", "Coles · Woolies"],
     menu: ["This Week's Menu", "🍲", (state.menus || []).length, "meals", "Auto ingredients"]
   };
   const [t, e, n, u, p] = titles[activeTab];
@@ -779,7 +783,7 @@ function renderItemRow(item, opts = {}) {
   badges.className = "badges";
   const store = item.store || "Coles";
   const sb = document.createElement("span");
-  sb.className = "badge " + (store === "Coles" ? "badge-coles" : store === "Asian Grocer" ? "badge-asian" : "badge-other");
+  sb.className = "badge " + (store === "Coles" ? "badge-coles" : store === "Woolworths" ? "badge-woolies" : store === "Asian Grocer" ? "badge-asian" : "badge-other");
   sb.textContent = store;
   badges.appendChild(sb);
 
@@ -834,7 +838,7 @@ function renderItemRow(item, opts = {}) {
 }
 
 function renderWeek() {
-  const filters = ["All", "Coles", "Asian Grocer", "Other"];
+  const filters = ["All", "Coles", "Woolworths", "Asian Grocer", "Other"];
   const fEl = document.getElementById("week-filters");
   fEl.innerHTML = "";
   filters.forEach(f => {
@@ -916,6 +920,17 @@ function renderStaples() {
 }
 
 function renderDeals() {
+  const stores = ["All", "Coles", "Woolworths"];
+  const sf = document.getElementById("deals-store-filters");
+  sf.innerHTML = "";
+  stores.forEach(s => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip" + (dealStore === s ? " active" : "");
+    b.textContent = s === "All" ? "All Stores" : s;
+    b.onclick = () => { dealStore = s; dealLimit = 40; renderDeals(); };
+    sf.appendChild(b);
+  });
+
   const tiers = [["all", "All"], ["half", "1/2 Price"], ["40", "40%+ Off"]];
   const tf = document.getElementById("deals-tier-filters");
   tf.innerHTML = "";
@@ -940,6 +955,8 @@ function renderDeals() {
 
   const q = document.getElementById("deals-search").value.trim().toLowerCase();
   const filtered = deals.filter(d => {
+    const dStore = d.store || "Coles";
+    if (dealStore !== "All" && dStore !== dealStore) return false;
     if (dealTier === "half" && !d.is_half) return false;
     if (dealTier === "40" && d.is_half) return false;
     if (dealCat !== "All" && d.category !== dealCat) return false;
@@ -947,19 +964,20 @@ function renderDeals() {
     return true;
   });
 
-  document.getElementById("deals-heading").textContent = `Coles Specials (${filtered.length})`;
+  document.getElementById("deals-heading").textContent = `${dealStore === "All" ? "Coles & Woolworths" : dealStore} Specials (${filtered.length})`;
   document.getElementById("deals-updated").textContent = dealsUpdated ? dealsUpdated : "";
   const list = document.getElementById("deals-list");
   list.innerHTML = "";
   filtered.slice(0, dealLimit).forEach(d => {
+    const dStore = d.store || "Coles";
     list.appendChild(renderItemRow({
-      name: d.name, store: "Coles", price: d.price, was: d.was_price || d.was, pct: d.pct, img: d.image_url
+      name: d.name, store: dStore, price: d.price, was: d.was_price || d.was, pct: d.pct, img: d.image_url
     }, {
       noCheck: true,
       onAdd: () => {
         state.items.unshift({
           id: "w" + Date.now() + Math.random().toString(36).slice(2,5),
-          name: d.name, store: "Coles", price: d.price, was: d.was_price || d.was || null, pct: d.pct || null, img: d.image_url || "", done: false
+          name: d.name, store: dStore, price: d.price, was: d.was_price || d.was || null, pct: d.pct || null, img: d.image_url || "", done: false
         });
         toast("Added to list!");
         render();
@@ -1013,12 +1031,12 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
 });
 
 // Search helper across full catalog.json (fallback to deals.json)
-function searchCatalog(rawQuery, limit = 8) {
+function searchCatalog(rawQuery, limit = 10) {
   const q = rawQuery.trim().toLowerCase();
   if (q.length < 2) return [];
   const tokens = q.split(/\s+/).filter(Boolean);
   const src = catalog.length ? catalog : deals.map(d => ({
-    n: d.name, p: d.price, w: d.was_price || d.was, pct: d.pct, i: d.image_url, u: d.unit
+    n: d.name, p: d.price, w: d.was_price || d.was, pct: d.pct, i: d.image_url, u: d.unit, s: d.store || "Coles"
   }));
   const hits = [];
   for (const item of src) {
@@ -1027,7 +1045,7 @@ function searchCatalog(rawQuery, limit = 8) {
     let score = 0;
     if (low === q) score += 100;
     if (low.startsWith(q)) score += 40;
-    if (low.includes("coles " + q)) score += 35;
+    if (low.includes("coles " + q) || low.includes("woolworths " + q)) score += 35;
     if (tokens.every(t => new RegExp("(^|\\s)" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(low))) score += 20;
     if (item.pct >= 40) score += 5;
     score -= Math.min(item.n.length, 80) * 0.1;
@@ -1041,18 +1059,19 @@ function searchCatalog(rawQuery, limit = 8) {
 const weekName = document.getElementById("week-name");
 const weekDd = document.getElementById("week-search-dd");
 weekName.addEventListener("input", () => {
-  const matches = searchCatalog(weekName.value, 8);
+  const matches = searchCatalog(weekName.value, 10);
   if (!matches.length) { weekDd.classList.add("hidden"); return; }
   weekDd.innerHTML = "";
   matches.forEach(d => {
+    const st = d.s || "Coles";
     weekDd.appendChild(renderItemRow({
-      name: d.n, store: "Coles", price: d.p, was: d.w, pct: d.pct, img: d.i
+      name: d.n, store: st, price: d.p, was: d.w, pct: d.pct, img: d.i
     }, {
       noCheck: true,
       onAdd: () => {
         state.items.unshift({
           id: "w" + Date.now(),
-          name: d.n, store: "Coles", price: d.p, was: d.w || null, pct: d.pct || null, img: d.i || "", done: false
+          name: d.n, store: st, price: d.p, was: d.w || null, pct: d.pct || null, img: d.i || "", done: false
         });
         weekName.value = "";
         weekDd.classList.add("hidden");
@@ -1096,18 +1115,19 @@ document.getElementById("clear-done-btn").addEventListener("click", () => {
 const stapleNameEl = document.getElementById("staple-name");
 const stapleDd = document.getElementById("staple-search-dd");
 stapleNameEl.addEventListener("input", () => {
-  const matches = searchCatalog(stapleNameEl.value, 8);
+  const matches = searchCatalog(stapleNameEl.value, 10);
   if (!matches.length) { stapleDd.classList.add("hidden"); return; }
   stapleDd.innerHTML = "";
   matches.forEach(d => {
+    const st = d.s || "Coles";
     stapleDd.appendChild(renderItemRow({
-      name: d.n, store: "Coles", price: d.p, was: d.w, pct: d.pct, img: d.i
+      name: d.n, store: st, price: d.p, was: d.w, pct: d.pct, img: d.i
     }, {
       noCheck: true,
       onAdd: () => {
         state.staples.unshift({
           id: "s" + Date.now(),
-          name: d.n, store: "Coles", price: d.p, was: d.w || null, pct: d.pct || null, img: d.i || ""
+          name: d.n, store: st, price: d.p, was: d.w || null, pct: d.pct || null, img: d.i || ""
         });
         stapleNameEl.value = "";
         stapleDd.classList.add("hidden");
@@ -1210,7 +1230,7 @@ fetch("catalog.json")
     const pfx = d.img_prefix || "";
     catalog = (d.items || []).map(x => {
       if (Array.isArray(x)) {
-        const [n, p, w, img] = x;
+        const [n, p, w, img, sc] = x;
         const was = w > p ? w : null;
         return {
           n,
@@ -1218,6 +1238,7 @@ fetch("catalog.json")
           w: was,
           pct: was ? Math.round((was - p) / was * 100) : null,
           i: img ? (img.startsWith("http") ? img : pfx + img) : "",
+          s: sc === "w" ? "Woolworths" : "Coles",
           u: ""
         };
       }
