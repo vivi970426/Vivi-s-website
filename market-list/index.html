@@ -539,25 +539,59 @@ const db = getFirestore(app);
 const SHARED_REF = doc(db, "lists", "shared");
 const FLYBUYS_REF = doc(db, "lists", "flybuys");
 
+const PRICE_SYNC_VERSION = 2;
+
 const DEFAULT_STATE = {
   items: [
     { id: "w1", name: "Comfort Tahiti Dreams Beads 425g", store: "Coles", price: 13.25, was: 26.5, pct: 50, img: "img/comfort-beads.jpg", done: false, note: "1/2 price" },
-    { id: "w2", name: "Full Cream Milk 2L", store: "Coles", price: 3.1, img: "img/milk.jpg", done: false },
-    { id: "w3", name: "Free Range Eggs 12 pack", store: "Coles", price: 6.0, img: "img/eggs.jpg", done: false },
-    { id: "w4", name: "Kimchi 500g", store: "Asian Grocer", price: null, img: "img/kimchi.jpg", done: false }
+    { id: "w2", name: "Full Cream Milk 2L", store: "Coles", price: 3.4, img: "img/milk.jpg", done: false },
+    { id: "w3", name: "Free Range Eggs 12pk", store: "Coles", price: 6.7, img: "img/eggs.jpg", done: false },
+    { id: "w4", name: "Kimchi", store: "Asian Grocer", price: null, img: "img/kimchi.jpg", done: false }
   ],
   staples: [
-    { id: "s1", name: "Full Cream Milk 2L", store: "Coles", price: 3.1, img: "img/milk.jpg" },
-    { id: "s2", name: "Free Range Eggs 12 pack", store: "Coles", price: 6.0, img: "img/eggs.jpg" },
-    { id: "s3", name: "Chicken Breast 1kg", store: "Coles", price: 12.5, img: "img/chicken.jpg" },
-    { id: "s4", name: "Brown Onions 1kg", store: "Coles", price: 2.5, img: "img/onion.jpg" },
-    { id: "s5", name: "White Bread Loaf", store: "Coles", price: 2.7, img: "img/bread.jpg" },
-    { id: "s6", name: "Toilet Paper 12 pack", store: "Coles", price: 10.0, img: "img/toilet-paper.jpg" },
-    { id: "s7", name: "Paper Towel 4 pack", store: "Coles", price: 6.5, img: "img/paper-towel.jpg" },
-    { id: "s8", name: "Tofu Firm 300g", store: "Asian Grocer", price: null, img: "img/tofu.jpg" }
+    { id: "st-milk", name: "Full Cream Milk 2L", store: "Coles", price: 3.4, img: "img/milk.jpg" },
+    { id: "st-eggs", name: "Free Range Eggs 12pk", store: "Coles", price: 6.7, img: "img/eggs.jpg" },
+    { id: "st-chicken", name: "Chicken Breast Fillets 1.4kg", store: "Coles", price: 15.4, img: "img/chicken.jpg" },
+    { id: "st-onion", name: "Brown Onions 1kg", store: "Coles", price: 2.5, img: "img/onion.jpg" },
+    { id: "st-pickles", name: "Three Threes Pickles 520g", store: "Coles", price: 3.7, img: "img/pickles.jpg" },
+    { id: "st-bread", name: "Helga's Sourdough Bread 650g", store: "Coles", price: 5.2, img: "img/bread.jpg" },
+    { id: "st-tissue", name: "Quilton Toilet Paper 20pk", store: "Coles", price: 11.5, img: "img/toilet-paper.jpg" },
+    { id: "st-paper-towel", name: "Viva Paper Towel 2pk", store: "Coles", price: 2.25, was: 4.5, pct: 50, img: "img/paper-towel.jpg" },
+    { id: "st-dishwash", name: "Morning Fresh Dishwash 900mL", store: "Coles", price: 5.0, was: 10.0, pct: 50, img: "img/dishwash.jpg" },
+    { id: "st-kimchi", name: "Kimchi", store: "Asian Grocer", price: null, img: "img/kimchi.jpg" },
+    { id: "st-tofu", name: "Firm Tofu 300g", store: "Coles", price: 2.5, img: "img/tofu.jpg" }
   ],
-  menus: []
+  menus: [],
+  priceSyncV: PRICE_SYNC_VERSION
 };
+
+const OLD_DEFAULT_STAPLE_IDS = new Set(["s1","s2","s3","s4","s5","s6","s7","s8"]);
+
+function upgradeOldDefaultPrices(data) {
+  let changed = false;
+  const ver = Number(data.priceSyncV) || 0;
+  let staples = Array.isArray(data.staples) ? data.staples : DEFAULT_STATE.staples.slice();
+  let items = Array.isArray(data.items) ? data.items : DEFAULT_STATE.items.slice();
+  if (ver < PRICE_SYNC_VERSION) {
+    // Keep any custom staples the user added; replace only old s1..s8 defaults with verified mini-app staples
+    const customStaples = staples.filter(st => !OLD_DEFAULT_STAPLE_IDS.has(st.id) && !DEFAULT_STATE.staples.some(d => d.id === st.id));
+    staples = [...structuredClone(DEFAULT_STATE.staples), ...customStaples];
+    // Update untouched old w2/w3 default item prices if still present
+    items = items.map(it => {
+      if (it.id === "w2" && Number(it.price) === 3.1 && /milk/i.test(it.name || "")) {
+        changed = true;
+        return { ...it, name: "Full Cream Milk 2L", price: 3.4 };
+      }
+      if (it.id === "w3" && Number(it.price) === 6.0 && /eggs/i.test(it.name || "")) {
+        changed = true;
+        return { ...it, name: "Free Range Eggs 12pk", price: 6.7 };
+      }
+      return it;
+    });
+    changed = true;
+  }
+  return { items, staples, menus: Array.isArray(data.menus) ? data.menus : [], changed };
+}
 
 const MENU_RECIPES = {
   kimchi: ["Kimchi 500g", "Pork Belly", "Tofu Firm 300g", "Spring Onions"],
@@ -641,6 +675,7 @@ function saveState() {
     items: state.items || [],
     staples: state.staples || [],
     menus: state.menus || [],
+    priceSyncV: PRICE_SYNC_VERSION,
     updatedAt: localUpdatedAt
   });
   saveLocalCache(payload, localUpdatedAt);
@@ -661,6 +696,7 @@ function flushPendingSave() {
     items: state.items || [],
     staples: state.staples || [],
     menus: state.menus || [],
+    priceSyncV: PRICE_SYNC_VERSION,
     updatedAt: localUpdatedAt || Date.now()
   });
   setDoc(SHARED_REF, payload)
@@ -864,7 +900,7 @@ function renderStaples() {
       onAdd: () => {
         state.items.unshift({
           id: "w" + Date.now(),
-          name: st.name, store: st.store || "Coles", price: st.price ?? null, img: st.img || "", done: false
+          name: st.name, store: st.store || "Coles", price: st.price ?? null, was: st.was ?? null, pct: st.pct ?? null, img: st.img || "", done: false
         });
         toast("Added " + st.name);
         render();
@@ -1256,13 +1292,17 @@ onAuthStateChanged(auth, async (user) => {
       if (remoteTs && localUpdatedAt && remoteTs < localUpdatedAt) {
         return;
       }
+      const up = upgradeOldDefaultPrices(data);
       state = {
-        items: Array.isArray(data.items) ? data.items : DEFAULT_STATE.items,
-        staples: Array.isArray(data.staples) ? data.staples : DEFAULT_STATE.staples,
-        menus: Array.isArray(data.menus) ? data.menus : []
+        items: up.items,
+        staples: up.staples,
+        menus: up.menus
       };
       if (remoteTs) localUpdatedAt = remoteTs;
       saveLocalCache(state, localUpdatedAt);
+      if (up.changed) {
+        saveState();
+      }
     } else if (!snap.metadata.fromCache) {
       if (cached && Array.isArray(cached.items)) {
         state = {
