@@ -413,7 +413,7 @@
     <form class="add-bar" id="week-form">
       <div class="add-row">
         <input class="input input-grow" id="week-name" type="text" placeholder="Search Coles products or add item..." autocomplete="off" required>
-        <button class="btn btn-soft" id="week-more-btn" type="button">+</button>
+        <button class="btn btn-soft" id="week-more-btn" type="button" aria-label="More options" title="Store / Price / Note">⋯</button>
         <button class="btn btn-round" type="submit" aria-label="Add">+</button>
       </div>
       <div class="add-extras hidden" id="week-extras">
@@ -586,13 +586,41 @@ let dealLimit = 40;
 let unsubShared = null;
 let flybuysDataUrl = "";
 let toastTimer = null;
+let localUpdatedAt = 0;
+let pendingSave = false;
+const LS_STATE_KEY = "oml_state_v1";
+
+function loadLocalCache() {
+  try {
+    const raw = localStorage.getItem(LS_STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.items)) return parsed;
+  } catch (_) {}
+  return null;
+}
+
+function saveLocalCache(s, ts) {
+  try {
+    localStorage.setItem(LS_STATE_KEY, JSON.stringify({
+      items: s.items || [],
+      staples: s.staples || [],
+      menus: s.menus || [],
+      updatedAt: ts || localUpdatedAt || Date.now()
+    }));
+  } catch (_) {}
+}
+
+function cleanForFirestore(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
 
 function toast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
   el.classList.remove("hidden");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add("hidden"), 2000);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
 }
 
 function fmt(n) {
@@ -606,8 +634,43 @@ function esc(s) {
 }
 
 function saveState() {
-  setDoc(SHARED_REF, state).catch(err => toast("Sync error: " + err.code));
+  const ts = Date.now();
+  localUpdatedAt = Math.max(localUpdatedAt + 1, ts);
+  pendingSave = true;
+  const payload = cleanForFirestore({
+    items: state.items || [],
+    staples: state.staples || [],
+    menus: state.menus || [],
+    updatedAt: localUpdatedAt
+  });
+  saveLocalCache(payload, localUpdatedAt);
+  setDoc(SHARED_REF, payload)
+    .then(() => {
+      pendingSave = false;
+    })
+    .catch(err => {
+      pendingSave = true;
+      toast("Save failed (" + (err.code || "network") + ") — will retry");
+      console.error("saveState failed:", err);
+    });
 }
+
+function flushPendingSave() {
+  if (!pendingSave || !auth.currentUser) return;
+  const payload = cleanForFirestore({
+    items: state.items || [],
+    staples: state.staples || [],
+    menus: state.menus || [],
+    updatedAt: localUpdatedAt || Date.now()
+  });
+  setDoc(SHARED_REF, payload)
+    .then(() => { pendingSave = false; })
+    .catch(() => {});
+}
+window.addEventListener("online", flushPendingSave);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") flushPendingSave();
+});
 
 function makeThumb(src, emoji = "🛍️") {
   if (src && (src.startsWith("img/") || src.startsWith("https://"))) {
@@ -1169,18 +1232,48 @@ onAuthStateChanged(auth, async (user) => {
   appScreen.classList.remove("hidden");
   navWrap.classList.remove("hidden");
 
+  // Hydrate immediately from local cache while waiting for Firestore
+  const cached = loadLocalCache();
+  if (cached) {
+    state = {
+      items: Array.isArray(cached.items) ? cached.items : DEFAULT_STATE.items,
+      staples: Array.isArray(cached.staples) ? cached.staples : DEFAULT_STATE.staples,
+      menus: Array.isArray(cached.menus) ? cached.menus : []
+    };
+    localUpdatedAt = Number(cached.updatedAt) || 0;
+    render();
+  }
+
   if (unsubShared) unsubShared();
-  unsubShared = onSnapshot(SHARED_REF, snap => {
+  unsubShared = onSnapshot(SHARED_REF, { includeMetadataChanges: false }, snap => {
     if (snap.exists()) {
       const data = snap.data();
+      const remoteTs = Number(data.updatedAt) || 0;
+      // Ignore stale server snapshots if we have a newer local write in flight
+      if (pendingSave && localUpdatedAt > remoteTs) {
+        return;
+      }
+      if (remoteTs && localUpdatedAt && remoteTs < localUpdatedAt) {
+        return;
+      }
       state = {
         items: Array.isArray(data.items) ? data.items : DEFAULT_STATE.items,
         staples: Array.isArray(data.staples) ? data.staples : DEFAULT_STATE.staples,
         menus: Array.isArray(data.menus) ? data.menus : []
       };
-    } else {
-      state = structuredClone(DEFAULT_STATE);
-      setDoc(SHARED_REF, state).catch(() => {});
+      if (remoteTs) localUpdatedAt = remoteTs;
+      saveLocalCache(state, localUpdatedAt);
+    } else if (!snap.metadata.fromCache) {
+      if (cached && Array.isArray(cached.items)) {
+        state = {
+          items: cached.items,
+          staples: Array.isArray(cached.staples) ? cached.staples : DEFAULT_STATE.staples,
+          menus: Array.isArray(cached.menus) ? cached.menus : []
+        };
+      } else {
+        state = structuredClone(DEFAULT_STATE);
+      }
+      saveState();
     }
     render();
   });
