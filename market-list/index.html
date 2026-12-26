@@ -1108,7 +1108,22 @@ fetch("deals.json")
 fetch("catalog.json")
   .then(r => r.json())
   .then(d => {
-    catalog = d.items || [];
+    const pfx = d.img_prefix || "";
+    catalog = (d.items || []).map(x => {
+      if (Array.isArray(x)) {
+        const [n, p, w, img] = x;
+        const was = w > p ? w : null;
+        return {
+          n,
+          p,
+          w: was,
+          pct: was ? Math.round((was - p) / was * 100) : null,
+          i: img ? (img.startsWith("http") ? img : pfx + img) : "",
+          u: ""
+        };
+      }
+      return x;
+    });
   })
   .catch(() => {});
 
