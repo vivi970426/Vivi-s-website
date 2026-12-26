@@ -458,7 +458,10 @@
       <div class="search-dd hidden" id="staple-search-dd"></div>
     </form>
     <section class="card">
-      <div class="section-head"><h2 class="section-title">Regular staples</h2></div>
+      <div class="section-head">
+        <h2 class="section-title">Regular staples</h2>
+        <span class="row-note">Coles synced v3</span>
+      </div>
       <div class="list" id="staples-list"></div>
     </section>
   </main>
@@ -542,7 +545,7 @@ const db = getFirestore(app);
 const SHARED_REF = doc(db, "lists", "shared");
 const FLYBUYS_REF = doc(db, "lists", "flybuys");
 
-const PRICE_SYNC_VERSION = 2;
+const PRICE_SYNC_VERSION = 3;
 
 const DEFAULT_STATE = {
   items: [
@@ -576,18 +579,29 @@ function upgradeOldDefaultPrices(data) {
   let staples = Array.isArray(data.staples) ? data.staples : DEFAULT_STATE.staples.slice();
   let items = Array.isArray(data.items) ? data.items : DEFAULT_STATE.items.slice();
   if (ver < PRICE_SYNC_VERSION) {
-    // Keep any custom staples the user added; replace only old s1..s8 defaults with verified mini-app staples
-    const customStaples = staples.filter(st => !OLD_DEFAULT_STAPLE_IDS.has(st.id) && !DEFAULT_STATE.staples.some(d => d.id === st.id));
+    // Keep any custom staples the user added; replace all old defaults by ID or matching old default name
+    const oldNames = new Set([
+      "full cream milk 2l", "free range eggs 12 pack", "free range eggs 12pk",
+      "chicken breast 1kg", "chicken breast fillets 1.4kg", "brown onions 1kg",
+      "white bread loaf", "helga's sourdough bread 650g", "three threes pickles 520g",
+      "toilet paper 12 pack", "quilton toilet paper 20pk", "paper towel 4 pack",
+      "viva paper towel 2pk", "morning fresh dishwash 900ml", "kimchi", "kimchi 500g",
+      "tofu firm 300g", "firm tofu 300g"
+    ]);
+    const customStaples = staples.filter(st => {
+      if (OLD_DEFAULT_STAPLE_IDS.has(st.id)) return false;
+      if (DEFAULT_STATE.staples.some(d => d.id === st.id)) return false;
+      const nm = String(st.name || "").trim().toLowerCase();
+      if (oldNames.has(nm)) return false;
+      return true;
+    });
     staples = [...structuredClone(DEFAULT_STATE.staples), ...customStaples];
-    // Update untouched old w2/w3 default item prices if still present
     items = items.map(it => {
-      if (it.id === "w2" && Number(it.price) === 3.1 && /milk/i.test(it.name || "")) {
-        changed = true;
-        return { ...it, name: "Full Cream Milk 2L", price: 3.4 };
+      if (it.id === "w2" && /milk/i.test(it.name || "")) {
+        return { ...it, name: "Full Cream Milk 2L", price: 3.4, img: "img/milk.jpg" };
       }
-      if (it.id === "w3" && Number(it.price) === 6.0 && /eggs/i.test(it.name || "")) {
-        changed = true;
-        return { ...it, name: "Free Range Eggs 12pk", price: 6.7 };
+      if (it.id === "w3" && /eggs/i.test(it.name || "")) {
+        return { ...it, name: "Free Range Eggs 12pk", price: 6.7, img: "img/eggs.jpg" };
       }
       return it;
     });
@@ -626,7 +640,7 @@ let flybuysDataUrl = "";
 let toastTimer = null;
 let localUpdatedAt = 0;
 let pendingSave = false;
-const LS_STATE_KEY = "oml_state_v1";
+const LS_STATE_KEY = "oml_state_v2";
 
 function loadLocalCache() {
   try {
@@ -1214,7 +1228,7 @@ document.getElementById("fb-file-input").addEventListener("change", e => {
 });
 
 // Load deals.json + catalog.json snapshots
-fetch("deals.json")
+fetch("deals.json?v=3")
   .then(r => r.json())
   .then(d => {
     deals = d.items || [];
@@ -1224,7 +1238,7 @@ fetch("deals.json")
   })
   .catch(() => {});
 
-fetch("catalog.json")
+fetch("catalog.json?v=3")
   .then(r => r.json())
   .then(d => {
     const pfx = d.img_prefix || "";
