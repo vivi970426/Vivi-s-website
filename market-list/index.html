@@ -412,7 +412,7 @@
 
     <form class="add-bar" id="week-form">
       <div class="add-row">
-        <input class="input input-grow" id="week-name" type="text" placeholder="Search Coles deals or add item..." autocomplete="off" required>
+        <input class="input input-grow" id="week-name" type="text" placeholder="Search Coles products or add item..." autocomplete="off" required>
         <button class="btn btn-soft" id="week-more-btn" type="button">+</button>
         <button class="btn btn-round" type="submit" aria-label="Add">+</button>
       </div>
@@ -449,10 +449,11 @@
   <main id="panel-staples" class="wrap hidden" style="padding:0;">
     <form class="add-bar" id="staple-form">
       <div class="add-row">
-        <input class="input input-grow" id="staple-name" type="text" placeholder="Add regular staple..." autocomplete="off" required>
+        <input class="input input-grow" id="staple-name" type="text" placeholder="Search Coles products or add staple..." autocomplete="off" required>
         <input class="input" id="staple-price" type="number" step="0.01" placeholder="$" style="width:76px;">
         <button class="btn btn-round" type="submit">+</button>
       </div>
+      <div class="search-dd hidden" id="staple-search-dd"></div>
     </form>
     <section class="card">
       <div class="section-head"><h2 class="section-title">Regular staples</h2></div>
@@ -575,6 +576,7 @@ const MENU_RECIPES = {
 
 let state = structuredClone(DEFAULT_STATE);
 let deals = [];
+let catalog = [];
 let dealsUpdated = "";
 let activeTab = "week";
 let weekFilter = "All";
@@ -911,28 +913,51 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
   });
 });
 
-// Add item + quick search over deals.json
+// Search helper across full catalog.json (fallback to deals.json)
+function searchCatalog(rawQuery, limit = 8) {
+  const q = rawQuery.trim().toLowerCase();
+  if (q.length < 2) return [];
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const src = catalog.length ? catalog : deals.map(d => ({
+    n: d.name, p: d.price, w: d.was_price || d.was, pct: d.pct, i: d.image_url, u: d.unit
+  }));
+  const hits = [];
+  for (const item of src) {
+    const low = item.n.toLowerCase();
+    if (!tokens.every(t => low.includes(t))) continue;
+    let score = 0;
+    if (low === q) score += 100;
+    if (low.startsWith(q)) score += 40;
+    if (low.includes("coles " + q)) score += 35;
+    if (tokens.every(t => new RegExp("(^|\\s)" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(low))) score += 20;
+    if (item.pct >= 40) score += 5;
+    score -= Math.min(item.n.length, 80) * 0.1;
+    hits.push({ item, score });
+  }
+  hits.sort((a, b) => b.score - a.score);
+  return hits.slice(0, limit).map(h => h.item);
+}
+
+// Add item + quick search over catalog.json
 const weekName = document.getElementById("week-name");
 const weekDd = document.getElementById("week-search-dd");
 weekName.addEventListener("input", () => {
-  const q = weekName.value.trim().toLowerCase();
-  if (q.length < 2) { weekDd.classList.add("hidden"); return; }
-  const matches = deals.filter(d => d.name.toLowerCase().includes(q)).slice(0, 6);
+  const matches = searchCatalog(weekName.value, 8);
   if (!matches.length) { weekDd.classList.add("hidden"); return; }
   weekDd.innerHTML = "";
   matches.forEach(d => {
     weekDd.appendChild(renderItemRow({
-      name: d.name, store: "Coles", price: d.price, was: d.was_price || d.was, pct: d.pct, img: d.image_url
+      name: d.n, store: "Coles", price: d.p, was: d.w, pct: d.pct, img: d.i
     }, {
       noCheck: true,
       onAdd: () => {
         state.items.unshift({
           id: "w" + Date.now(),
-          name: d.name, store: "Coles", price: d.price, was: d.was_price || d.was || null, pct: d.pct || null, img: d.image_url || "", done: false
+          name: d.n, store: "Coles", price: d.p, was: d.w || null, pct: d.pct || null, img: d.i || "", done: false
         });
         weekName.value = "";
         weekDd.classList.add("hidden");
-        toast("Added " + d.name);
+        toast("Added " + d.n);
         render(); saveState();
       }
     }));
@@ -969,14 +994,41 @@ document.getElementById("clear-done-btn").addEventListener("click", () => {
   render(); saveState();
 });
 
+const stapleNameEl = document.getElementById("staple-name");
+const stapleDd = document.getElementById("staple-search-dd");
+stapleNameEl.addEventListener("input", () => {
+  const matches = searchCatalog(stapleNameEl.value, 8);
+  if (!matches.length) { stapleDd.classList.add("hidden"); return; }
+  stapleDd.innerHTML = "";
+  matches.forEach(d => {
+    stapleDd.appendChild(renderItemRow({
+      name: d.n, store: "Coles", price: d.p, was: d.w, pct: d.pct, img: d.i
+    }, {
+      noCheck: true,
+      onAdd: () => {
+        state.staples.unshift({
+          id: "s" + Date.now(),
+          name: d.n, store: "Coles", price: d.p, was: d.w || null, pct: d.pct || null, img: d.i || ""
+        });
+        stapleNameEl.value = "";
+        stapleDd.classList.add("hidden");
+        toast("Saved " + d.n);
+        render(); saveState();
+      }
+    }));
+  });
+  stapleDd.classList.remove("hidden");
+});
+
 document.getElementById("staple-form").addEventListener("submit", e => {
   e.preventDefault();
-  const name = document.getElementById("staple-name").value.trim();
+  const name = stapleNameEl.value.trim();
   if (!name) return;
   const pr = document.getElementById("staple-price").value;
   state.staples.unshift({ id: "s" + Date.now(), name, store: "Coles", price: pr ? parseFloat(pr) : null });
-  document.getElementById("staple-name").value = "";
+  stapleNameEl.value = "";
   document.getElementById("staple-price").value = "";
+  stapleDd.classList.add("hidden");
   render(); saveState();
 });
 
@@ -1042,7 +1094,7 @@ document.getElementById("fb-file-input").addEventListener("change", e => {
   reader.readAsDataURL(file);
 });
 
-// Load deals.json snapshot
+// Load deals.json + catalog.json snapshots
 fetch("deals.json")
   .then(r => r.json())
   .then(d => {
@@ -1050,6 +1102,13 @@ fetch("deals.json")
     dealsUpdated = d.updated_at || "";
     renderDeals();
     renderHero();
+  })
+  .catch(() => {});
+
+fetch("catalog.json")
+  .then(r => r.json())
+  .then(d => {
+    catalog = d.items || [];
   })
   .catch(() => {});
 
