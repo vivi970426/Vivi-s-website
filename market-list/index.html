@@ -533,12 +533,16 @@
     </section>
     <form class="add-bar" id="menu-form">
       <div class="add-row">
-        <input class="input input-grow" id="menu-name" type="text" placeholder="Quick recipe (e.g. Kimchi stew, Pasta)..." autocomplete="off" required>
+        <input class="input input-grow" id="menu-name" type="text" placeholder="Dish name (e.g. Kimchi stew, Bolognese)" autocomplete="off" required>
         <button class="btn btn-round" type="submit">+</button>
       </div>
+      <input class="input" id="menu-ings-input" type="text" placeholder="Ingredients (comma separated, e.g. Beef mince, Pasta sauce, Garlic)" autocomplete="off">
     </form>
-    <section class="card hidden" id="menu-saved-card">
-      <div class="section-head"><h2 class="section-title">Saved meal ideas</h2></div>
+    <section class="card" id="menu-saved-card">
+      <div class="section-head">
+        <h2 class="section-title">My Recipes (Ingredients)</h2>
+        <span class="row-note">Tap to edit</span>
+      </div>
       <div class="list" id="menu-list"></div>
     </section>
   </main>
@@ -655,20 +659,24 @@ function upgradeOldDefaultPrices(data) {
   return { items, staples, menus: Array.isArray(data.menus) ? data.menus : [], changed };
 }
 
-const MENU_RECIPES = {
-  kimchi: ["Kimchi 500g", "Pork Belly", "Tofu Firm 300g", "Spring Onions"],
-  김치: ["Kimchi 500g", "Pork Belly", "Tofu Firm 300g", "Spring Onions"],
-  pasta: ["Pasta 500g", "Pasta Sauce", "Parmesan Cheese", "Garlic"],
-  파스타: ["Pasta 500g", "Pasta Sauce", "Parmesan Cheese", "Garlic"],
-  curry: ["Curry Roux / Paste", "Chicken Thigh", "Potatoes", "Carrots", "Brown Onions 1kg"],
-  카레: ["Curry Roux / Paste", "Chicken Thigh", "Potatoes", "Carrots", "Brown Onions 1kg"],
-  taco: ["Tortillas", "Beef Mince", "Avocado", "Tomatoes", "Shredded Cheese"],
-  타코: ["Tortillas", "Beef Mince", "Avocado", "Tomatoes", "Shredded Cheese"],
-  bibimbap: ["Spinach", "Carrots", "Mushrooms", "Free Range Eggs 12 pack", "Beef Mince"],
-  비빔밥: ["Spinach", "Carrots", "Mushrooms", "Free Range Eggs 12 pack", "Beef Mince"],
-  bulgogi: ["Beef Slices", "Brown Onions 1kg", "Carrots", "Spring Onions"],
-  불고기: ["Beef Slices", "Brown Onions 1kg", "Carrots", "Spring Onions"]
-};
+const DEFAULT_RECIPES_LIST = [
+  { id: "r_kimchi", name: "Kimchi stew (김치찌개)", keys: ["kimchi", "김치"], ingredients: ["Kimchi 500g", "Pork Belly", "Tofu Firm 300g", "Spring Onions"] },
+  { id: "r_pasta", name: "Pasta (파스타)", keys: ["pasta", "파스타", "bolognese", "bolonese"], ingredients: ["Pasta 500g", "Pasta Sauce", "Parmesan Cheese", "Garlic"] },
+  { id: "r_curry", name: "Curry (카레)", keys: ["curry", "카레"], ingredients: ["Curry Roux / Paste", "Chicken Thigh", "Potatoes", "Carrots", "Brown Onions 1kg"] },
+  { id: "r_taco", name: "Taco (타코)", keys: ["taco", "타코"], ingredients: ["Tortillas", "Beef Mince", "Avocado", "Tomatoes", "Shredded Cheese"] },
+  { id: "r_bibimbap", name: "Bibimbap (비빔밥)", keys: ["bibimbap", "비빔밥"], ingredients: ["Spinach", "Carrots", "Mushrooms", "Free Range Eggs 12 pack", "Beef Mince"] },
+  { id: "r_bulgogi", name: "Bulgogi (불고기)", keys: ["bulgogi", "불고기"], ingredients: ["Beef Slices", "Brown Onions 1kg", "Carrots", "Spring Onions"] }
+];
+let editingRecipeId = null;
+
+function getRecipes() {
+  if (Array.isArray(state.recipes) && state.recipes.length) return state.recipes;
+  return structuredClone(DEFAULT_RECIPES_LIST);
+}
+
+function parseIngList(raw) {
+  return String(raw || "").split(",").map(s => s.trim()).filter(Boolean);
+}
 
 let state = structuredClone(DEFAULT_STATE);
 let deals = [];
@@ -705,6 +713,7 @@ function saveLocalCache(s, ts) {
       items: s.items || [],
       staples: s.staples || [],
       menus: s.menus || [],
+      recipes: Array.isArray(s.recipes) ? s.recipes : undefined,
       mealPlan: s.mealPlan || {},
       autoAddIngredients: s.autoAddIngredients !== false,
       updatedAt: ts || localUpdatedAt || Date.now()
@@ -742,6 +751,7 @@ function saveState() {
     items: state.items || [],
     staples: state.staples || [],
     menus: state.menus || [],
+    recipes: getRecipes(),
     mealPlan: state.mealPlan || {},
     autoAddIngredients: state.autoAddIngredients !== false,
     priceSyncV: PRICE_SYNC_VERSION,
@@ -1081,10 +1091,18 @@ function buildWeekDays(weekOffset = 0) {
 }
 
 function matchMenuRecipe(text) {
-  const low = String(text || "").toLowerCase();
+  const low = String(text || "").trim().toLowerCase();
   if (!low) return [];
-  for (const [k, v] of Object.entries(MENU_RECIPES)) {
-    if (low.includes(k)) return v;
+  const list = getRecipes();
+  for (const r of list) {
+    const rName = String(r.name || "").toLowerCase();
+    const keys = Array.isArray(r.keys) && r.keys.length ? r.keys : [rName];
+    if (rName && (low.includes(rName) || rName.includes(low))) {
+      return Array.isArray(r.ingredients) ? r.ingredients : [];
+    }
+    if (keys.some(k => k && low.includes(String(k).toLowerCase()))) {
+      return Array.isArray(r.ingredients) ? r.ingredients : [];
+    }
   }
   return [];
 }
@@ -1123,12 +1141,22 @@ function renderMenu() {
       lIn.className = "input"; lIn.type = "text"; lIn.placeholder = "Lunch (e.g. Kimchi fried rice)"; lIn.value = entry.lunch || "";
       const dIn = document.createElement("input");
       dIn.className = "input"; dIn.type = "text"; dIn.placeholder = "Dinner (e.g. Kimchi stew, Pasta)"; dIn.value = entry.dinner || "";
+      const ingIn = document.createElement("input");
+      ingIn.className = "input"; ingIn.type = "text"; ingIn.placeholder = "Ingredients to add (comma separated — editable)";
+      const initialMatched = [...new Set([...matchMenuRecipe(entry.lunch), ...matchMenuRecipe(entry.dinner)])];
+      ingIn.value = initialMatched.join(", ");
+      const syncIngPreview = () => {
+        const m = [...new Set([...matchMenuRecipe(lIn.value), ...matchMenuRecipe(dIn.value)])];
+        if (m.length) ingIn.value = m.join(", ");
+      };
+      lIn.oninput = syncIngPreview;
+      dIn.oninput = syncIngPreview;
       const addChkLabel = document.createElement("label");
       addChkLabel.className = "editor-check";
       const addChk = document.createElement("input");
       addChk.type = "checkbox"; addChk.checked = autoAdd;
       const addChkText = document.createElement("span");
-      addChkText.textContent = "Add matching ingredients to list";
+      addChkText.textContent = "Add ingredients above to shopping list";
       addChkLabel.appendChild(addChk); addChkLabel.appendChild(addChkText);
       const btns = document.createElement("div");
       btns.className = "meal-editor-btns";
@@ -1144,8 +1172,8 @@ function renderMenu() {
         state.mealPlan[d.iso] = { lunch, dinner };
         let addedCount = 0;
         if (addChk.checked) {
-          const matched = [...matchMenuRecipe(lunch), ...matchMenuRecipe(dinner)];
-          matched.forEach(ing => {
+          const toAdd = parseIngList(ingIn.value);
+          toAdd.forEach(ing => {
             if (!state.items.some(i => !i.done && i.name.toLowerCase() === ing.toLowerCase())) {
               state.items.unshift({
                 id: "w" + Date.now() + Math.random().toString(36).slice(2,5),
@@ -1163,6 +1191,7 @@ function renderMenu() {
       btns.appendChild(save);
       ed.appendChild(lIn);
       ed.appendChild(dIn);
+      ed.appendChild(ingIn);
       ed.appendChild(addChkLabel);
       ed.appendChild(btns);
       planEl.appendChild(ed);
@@ -1192,21 +1221,63 @@ function renderMenu() {
 
   const savedCard = document.getElementById("menu-saved-card");
   const el = document.getElementById("menu-list");
-  const savedMenus = state.menus || [];
-  savedCard.classList.toggle("hidden", savedMenus.length === 0);
+  const recipes = getRecipes();
+  savedCard.classList.remove("hidden");
   el.innerHTML = "";
-  savedMenus.forEach(m => {
-    const row = document.createElement("div");
-    row.className = "row";
-    row.innerHTML = `<div class="thumb-fallback">🍲</div><div class="row-body"><div class="row-name">${esc(m.name)}</div><div class="row-note">${esc((m.ingredients || []).join(", ") || "Custom meal")}</div></div>`;
-    const del = document.createElement("button");
-    del.type = "button"; del.className = "del-btn"; del.textContent = "×";
-    del.onclick = () => {
-      state.menus = state.menus.filter(x => x.id !== m.id);
-      render(); saveState();
-    };
-    row.appendChild(del);
-    el.appendChild(row);
+  if (!recipes.length) {
+    el.innerHTML = `<div class="empty">Add a dish &amp; ingredients above to save your recipe!</div>`;
+    return;
+  }
+  recipes.forEach(r => {
+    if (editingRecipeId === r.id) {
+      const ed = document.createElement("div");
+      ed.className = "meal-editor";
+      const nIn = document.createElement("input");
+      nIn.className = "input"; nIn.type = "text"; nIn.value = r.name || ""; nIn.placeholder = "Dish name";
+      const iIn = document.createElement("input");
+      iIn.className = "input"; iIn.type = "text"; iIn.value = (r.ingredients || []).join(", "); iIn.placeholder = "Ingredients (comma separated)";
+      const btns = document.createElement("div");
+      btns.className = "meal-editor-btns";
+      const delBtn = document.createElement("button");
+      delBtn.type = "button"; delBtn.className = "btn btn-sm btn-soft"; delBtn.textContent = "Delete";
+      delBtn.onclick = () => {
+        state.recipes = getRecipes().filter(x => x.id !== r.id);
+        editingRecipeId = null;
+        toast("Recipe deleted");
+        renderMenu(); saveState();
+      };
+      const cancel = document.createElement("button");
+      cancel.type = "button"; cancel.className = "btn btn-sm btn-soft"; cancel.textContent = "Cancel";
+      cancel.onclick = () => { editingRecipeId = null; renderMenu(); };
+      const save = document.createElement("button");
+      save.type = "button"; save.className = "btn btn-sm btn-accent"; save.textContent = "Save recipe";
+      save.onclick = () => {
+        const newName = nIn.value.trim();
+        if (!newName) return;
+        const newIngs = parseIngList(iIn.value);
+        state.recipes = getRecipes().map(x => x.id === r.id
+          ? { ...x, name: newName, keys: [...new Set([newName.toLowerCase(), ...(x.keys || [])])], ingredients: newIngs }
+          : x
+        );
+        editingRecipeId = null;
+        toast("Saved ingredients!");
+        renderMenu(); saveState();
+      };
+      btns.appendChild(delBtn);
+      btns.appendChild(cancel);
+      btns.appendChild(save);
+      ed.appendChild(nIn);
+      ed.appendChild(iIn);
+      ed.appendChild(btns);
+      el.appendChild(ed);
+    } else {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.style.cursor = "pointer";
+      row.onclick = () => { editingRecipeId = r.id; renderMenu(); };
+      row.innerHTML = `<div class="thumb-fallback">🍲</div><div class="row-body"><div class="row-name">${esc(r.name)}</div><div class="row-note">${esc((r.ingredients || []).join(", ") || "Tap to set ingredients")}</div></div>`;
+      el.appendChild(row);
+    }
   });
 }
 
@@ -1492,26 +1563,19 @@ document.getElementById("deals-more-btn").addEventListener("click", () => { deal
 document.getElementById("menu-form").addEventListener("submit", e => {
   e.preventDefault();
   const name = document.getElementById("menu-name").value.trim();
+  const ingRaw = document.getElementById("menu-ings-input").value.trim();
   if (!name) return;
-  const low = name.toLowerCase();
-  let ings = [];
-  for (const [k, v] of Object.entries(MENU_RECIPES)) {
-    if (low.includes(k)) { ings = v; break; }
-  }
-  state.menus = state.menus || [];
-  state.menus.unshift({ id: "m" + Date.now(), name, ingredients: ings });
-  let addedCount = 0;
-  if (state.autoAddIngredients !== false) {
-    ings.forEach(ing => {
-      if (!state.items.some(i => !i.done && i.name.toLowerCase() === ing.toLowerCase())) {
-        state.items.unshift({ id: "w" + Date.now() + Math.random().toString(36).slice(2,5), name: ing, store: "Coles", price: null, note: "for " + name, done: false });
-        addedCount++;
-      }
-    });
+  const ings = parseIngList(ingRaw);
+  const existing = getRecipes().find(r => r.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    state.recipes = getRecipes().map(r => r.id === existing.id ? { ...r, ingredients: ings.length ? ings : r.ingredients } : r);
+  } else {
+    state.recipes = [{ id: "r_" + Date.now(), name, keys: [name.toLowerCase()], ingredients: ings }, ...getRecipes()];
   }
   document.getElementById("menu-name").value = "";
-  toast(addedCount ? `Added ${addedCount} ingredients!` : "Meal added!");
-  render(); saveState();
+  document.getElementById("menu-ings-input").value = "";
+  toast(ings.length ? `Saved "${name}" (${ings.length} ingredients)!` : `Saved "${name}"!`);
+  renderMenu(); saveState();
 });
 
 // Flybuys modal (private, stored in Firestore ONLY)
@@ -1635,6 +1699,7 @@ onAuthStateChanged(auth, async (user) => {
       items: Array.isArray(cached.items) ? cached.items : DEFAULT_STATE.items,
       staples: Array.isArray(cached.staples) ? cached.staples : DEFAULT_STATE.staples,
       menus: Array.isArray(cached.menus) ? cached.menus : [],
+      recipes: Array.isArray(cached.recipes) ? cached.recipes : structuredClone(DEFAULT_RECIPES_LIST),
       mealPlan: cached.mealPlan && typeof cached.mealPlan === "object" ? cached.mealPlan : {},
       autoAddIngredients: cached.autoAddIngredients !== false
     };
@@ -1659,6 +1724,7 @@ onAuthStateChanged(auth, async (user) => {
         items: up.items,
         staples: up.staples,
         menus: up.menus,
+        recipes: Array.isArray(data.recipes) ? data.recipes : structuredClone(DEFAULT_RECIPES_LIST),
         mealPlan: data.mealPlan && typeof data.mealPlan === "object" ? data.mealPlan : {},
         autoAddIngredients: data.autoAddIngredients !== false
       };
