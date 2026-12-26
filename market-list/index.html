@@ -521,26 +521,41 @@
       </div>
       <div class="section-head">
         <h2 class="section-title">Lunch &amp; Dinner</h2>
-        <span class="row-note">Tap a day to edit</span>
-      </div>
-      <div class="toggle-row">
-        <label for="menu-auto-add-toggle">
-          <span>Auto-add ingredients to list</span>
-        </label>
-        <input id="menu-auto-add-toggle" type="checkbox" checked>
+        <span class="row-note">Auto-adds Coles items via Settings</span>
       </div>
       <div class="list" id="menu-plan-list"></div>
     </section>
-    <form class="add-bar" id="menu-form">
-      <div class="add-row">
-        <input class="input input-grow" id="menu-name" type="text" placeholder="Dish name (e.g. Kimchi stew, Bolognese)" autocomplete="off" required>
-        <button class="btn btn-round" type="submit">+</button>
+  </main>
+
+  <!-- SETTINGS TAB (Recipes & Coles Auto-Add) -->
+  <main id="panel-settings" class="wrap hidden" style="padding:0;">
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title">Menu Auto-Add</h2>
+        <span class="row-note">Coles automation</span>
       </div>
-      <input class="input" id="menu-ings-input" type="text" placeholder="Ingredients (comma separated, e.g. Beef mince, Pasta sauce, Garlic)" autocomplete="off">
+      <div class="toggle-row" style="margin-bottom:0;">
+        <label for="menu-auto-add-toggle">
+          <span>Auto-add Coles ingredients when saving a meal</span>
+        </label>
+        <input id="menu-auto-add-toggle" type="checkbox" checked>
+      </div>
+    </section>
+
+    <form class="add-bar" id="menu-form">
+      <div style="font-size:13px;font-weight:700;color:var(--text);">Add New Recipe (Coles)</div>
+      <div class="add-row">
+        <input class="input input-grow" id="menu-name" type="text" placeholder="Dish name (e.g. Bolognese, Kimchi stew)" autocomplete="off" required>
+        <button class="btn btn-sm btn-accent" type="submit">Save</button>
+      </div>
+      <input class="input" id="recipe-coles-search" type="text" placeholder="Search Coles ingredient to attach (e.g. dolmio bolognese, spaghetti)..." autocomplete="off">
+      <div id="recipe-coles-dd" class="search-dd hidden"></div>
+      <div id="recipe-draft-ings" class="list" style="gap:4px;"></div>
     </form>
+
     <section class="card" id="menu-saved-card">
       <div class="section-head">
-        <h2 class="section-title">My Recipes (Ingredients)</h2>
+        <h2 class="section-title">My Recipes (Coles)</h2>
         <span class="row-note">Tap to edit</span>
       </div>
       <div class="list" id="menu-list"></div>
@@ -555,6 +570,7 @@
     <button class="nav-btn" type="button" data-tab="staples"><span class="nav-emoji">📋</span><span>Staples</span></button>
     <button class="nav-btn" type="button" data-tab="deals"><span class="nav-emoji">🏷️</span><span>1/2 Price</span></button>
     <button class="nav-btn" type="button" data-tab="menu"><span class="nav-emoji">🍲</span><span>Menu</span></button>
+    <button class="nav-btn" type="button" data-tab="settings"><span class="nav-emoji">⚙️</span><span>Settings</span></button>
   </nav>
 </div>
 
@@ -817,9 +833,10 @@ function renderHero() {
     week: ["This Week's List", "🛍️", left, "left", pct + "%"],
     staples: ["Regular Staples", "📋", (state.staples || []).length, "saved", "Tap + to add"],
     deals: ["1/2 Price Deals", "🏷️", deals.length, "specials", "Coles · Woolies"],
-    menu: ["This Week's Menu", "🍲", (state.menus || []).length, "meals", "Auto ingredients"]
+    menu: ["This Week's Menu", "🍲", Object.keys(state.mealPlan || {}).length, "days", "Lunch & Dinner"],
+    settings: ["Recipe Settings", "⚙️", getRecipes().length, "recipes", "Coles auto-add"]
   };
-  const [t, e, n, u, p] = titles[activeTab];
+  const [t, e, n, u, p] = titles[activeTab] || titles.week;
   document.getElementById("hero-title").textContent = t;
   document.getElementById("hero-emoji").textContent = e;
   document.getElementById("hero-num").textContent = n;
@@ -1090,6 +1107,56 @@ function buildWeekDays(weekOffset = 0) {
   });
 }
 
+function ingObjName(ing) {
+  return typeof ing === "string" ? ing : (ing && ing.name) || "";
+}
+
+function resolveToColesProduct(ing) {
+  if (ing && typeof ing === "object" && ing.name) {
+    return {
+      name: ing.name,
+      store: "Coles",
+      price: typeof ing.price === "number" ? ing.price : null,
+      was: typeof ing.was === "number" ? ing.was : null,
+      pct: typeof ing.pct === "number" ? ing.pct : null,
+      img: ing.img || ""
+    };
+  }
+  const q = String(ing || "").trim();
+  if (!q) return null;
+  const matches = searchCatalogColes(q, 1);
+  if (matches.length) {
+    const m = matches[0];
+    return { name: m.n, store: "Coles", price: m.p || null, was: m.w || null, pct: m.pct || null, img: m.i || "" };
+  }
+  return { name: q, store: "Coles", price: null, was: null, pct: null, img: "" };
+}
+
+function searchCatalogColes(rawQuery, limit = 15) {
+  const hits = searchCatalog(rawQuery, 45);
+  const colesOnly = hits.filter(x => (x.s || "Coles") === "Coles");
+  return (colesOnly.length ? colesOnly : hits).slice(0, limit);
+}
+
+let draftRecipeIngs = [];
+
+function renderDraftRecipeIngs() {
+  const el = document.getElementById("recipe-draft-ings");
+  if (!el) return;
+  el.innerHTML = "";
+  draftRecipeIngs.forEach((ing, idx) => {
+    el.appendChild(renderItemRow({
+      name: ing.name, store: "Coles", price: ing.price, was: ing.was, pct: ing.pct, img: ing.img
+    }, {
+      noCheck: true,
+      onDelete: () => {
+        draftRecipeIngs.splice(idx, 1);
+        renderDraftRecipeIngs();
+      }
+    }));
+  });
+}
+
 function matchMenuRecipe(text) {
   const low = String(text || "").trim().toLowerCase();
   if (!low) return [];
@@ -1107,18 +1174,126 @@ function matchMenuRecipe(text) {
   return [];
 }
 
-function renderMenu() {
-  state.mealPlan = state.mealPlan || {};
+function renderSettings() {
   const autoAdd = state.autoAddIngredients !== false;
   const autoToggle = document.getElementById("menu-auto-add-toggle");
   if (autoToggle) {
     autoToggle.checked = autoAdd;
     autoToggle.onchange = () => {
       state.autoAddIngredients = autoToggle.checked;
-      toast(autoToggle.checked ? "Auto-add ingredients: ON" : "Auto-add ingredients: OFF");
+      toast(autoToggle.checked ? "Auto-add Coles ingredients: ON" : "Auto-add Coles ingredients: OFF");
       saveState();
     };
   }
+  renderDraftRecipeIngs();
+
+  const el = document.getElementById("menu-list");
+  if (!el) return;
+  const recipes = getRecipes();
+  el.innerHTML = "";
+  if (!recipes.length) {
+    el.innerHTML = `<div class="empty">Add a dish &amp; Coles ingredients above!</div>`;
+    return;
+  }
+  recipes.forEach(r => {
+    if (editingRecipeId === r.id) {
+      const ed = document.createElement("div");
+      ed.className = "meal-editor";
+      const nIn = document.createElement("input");
+      nIn.className = "input"; nIn.type = "text"; nIn.value = r.name || ""; nIn.placeholder = "Dish name";
+
+      const localIngs = (r.ingredients || []).map(x => typeof x === "string" ? resolveToColesProduct(x) : { ...x }).filter(Boolean);
+      const ingListWrap = document.createElement("div");
+      ingListWrap.className = "list";
+      ingListWrap.style.gap = "4px";
+      const drawLocal = () => {
+        ingListWrap.innerHTML = "";
+        localIngs.forEach((ing, idx) => {
+          ingListWrap.appendChild(renderItemRow({
+            name: ing.name, store: "Coles", price: ing.price, was: ing.was, pct: ing.pct, img: ing.img
+          }, {
+            noCheck: true,
+            onDelete: () => { localIngs.splice(idx, 1); drawLocal(); }
+          }));
+        });
+      };
+      drawLocal();
+
+      const sIn = document.createElement("input");
+      sIn.className = "input"; sIn.type = "text"; sIn.placeholder = "Search Coles product to add...";
+      const sDd = document.createElement("div");
+      sDd.className = "search-dd hidden";
+      sIn.oninput = () => {
+        const ms = searchCatalogColes(sIn.value, 12);
+        if (!ms.length) { sDd.classList.add("hidden"); return; }
+        sDd.innerHTML = "";
+        ms.forEach(m => {
+          sDd.appendChild(renderItemRow({
+            name: m.n, store: "Coles", price: m.p, was: m.w, pct: m.pct, img: m.i
+          }, {
+            noCheck: true,
+            onAdd: () => {
+              localIngs.push({ name: m.n, store: "Coles", price: m.p || null, was: m.w || null, pct: m.pct || null, img: m.i || "" });
+              sIn.value = ""; sDd.classList.add("hidden");
+              drawLocal();
+            }
+          }));
+        });
+        sDd.classList.remove("hidden");
+      };
+
+      const btns = document.createElement("div");
+      btns.className = "meal-editor-btns";
+      const delBtn = document.createElement("button");
+      delBtn.type = "button"; delBtn.className = "btn btn-sm btn-soft"; delBtn.textContent = "Delete";
+      delBtn.onclick = () => {
+        state.recipes = getRecipes().filter(x => x.id !== r.id);
+        editingRecipeId = null;
+        toast("Recipe deleted");
+        renderSettings(); saveState();
+      };
+      const cancel = document.createElement("button");
+      cancel.type = "button"; cancel.className = "btn btn-sm btn-soft"; cancel.textContent = "Cancel";
+      cancel.onclick = () => { editingRecipeId = null; renderSettings(); };
+      const save = document.createElement("button");
+      save.type = "button"; save.className = "btn btn-sm btn-accent"; save.textContent = "Save recipe";
+      save.onclick = () => {
+        const newName = nIn.value.trim();
+        if (!newName) return;
+        state.recipes = getRecipes().map(x => x.id === r.id
+          ? { ...x, name: newName, keys: [...new Set([newName.toLowerCase(), ...(x.keys || [])])], ingredients: localIngs }
+          : x
+        );
+        editingRecipeId = null;
+        toast(`Saved "${newName}" (${localIngs.length} Coles items)!`);
+        renderSettings(); saveState();
+      };
+      btns.appendChild(delBtn);
+      btns.appendChild(cancel);
+      btns.appendChild(save);
+      ed.appendChild(nIn);
+      ed.appendChild(ingListWrap);
+      ed.appendChild(sIn);
+      ed.appendChild(sDd);
+      ed.appendChild(btns);
+      el.appendChild(ed);
+    } else {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.style.cursor = "pointer";
+      row.onclick = () => { editingRecipeId = r.id; renderSettings(); };
+      const names = (r.ingredients || []).map(ingObjName).filter(Boolean);
+      const total = (r.ingredients || []).reduce((acc, x) => acc + (typeof x === "object" && x.price ? x.price : 0), 0);
+      const subText = names.length ? `${names.length} items${total > 0 ? " · est. " + fmt(total) : ""} — ${names.join(", ")}` : "Tap to pick Coles ingredients";
+      row.innerHTML = `<div class="thumb-fallback">🍲</div><div class="row-body"><div class="row-name">${esc(r.name)}</div><div class="row-note">${esc(subText)}</div></div>`;
+      el.appendChild(row);
+    }
+  });
+}
+
+function renderMenu() {
+  state.mealPlan = state.mealPlan || {};
+  const autoAdd = state.autoAddIngredients !== false;
   const days = buildWeekDays(menuWeekOffset);
   const prevBtn = document.getElementById("menu-prev-week");
   const nextBtn = document.getElementById("menu-next-week");
@@ -1141,22 +1316,12 @@ function renderMenu() {
       lIn.className = "input"; lIn.type = "text"; lIn.placeholder = "Lunch (e.g. Kimchi fried rice)"; lIn.value = entry.lunch || "";
       const dIn = document.createElement("input");
       dIn.className = "input"; dIn.type = "text"; dIn.placeholder = "Dinner (e.g. Kimchi stew, Pasta)"; dIn.value = entry.dinner || "";
-      const ingIn = document.createElement("input");
-      ingIn.className = "input"; ingIn.type = "text"; ingIn.placeholder = "Ingredients to add (comma separated — editable)";
-      const initialMatched = [...new Set([...matchMenuRecipe(entry.lunch), ...matchMenuRecipe(entry.dinner)])];
-      ingIn.value = initialMatched.join(", ");
-      const syncIngPreview = () => {
-        const m = [...new Set([...matchMenuRecipe(lIn.value), ...matchMenuRecipe(dIn.value)])];
-        if (m.length) ingIn.value = m.join(", ");
-      };
-      lIn.oninput = syncIngPreview;
-      dIn.oninput = syncIngPreview;
       const addChkLabel = document.createElement("label");
       addChkLabel.className = "editor-check";
       const addChk = document.createElement("input");
       addChk.type = "checkbox"; addChk.checked = autoAdd;
       const addChkText = document.createElement("span");
-      addChkText.textContent = "Add ingredients above to shopping list";
+      addChkText.textContent = "Auto-add saved Coles ingredients (from Settings)";
       addChkLabel.appendChild(addChk); addChkLabel.appendChild(addChkText);
       const btns = document.createElement("div");
       btns.className = "meal-editor-btns";
@@ -1164,34 +1329,36 @@ function renderMenu() {
       cancel.type = "button"; cancel.className = "btn btn-sm btn-soft"; cancel.textContent = "Cancel";
       cancel.onclick = () => { editingMealIso = null; renderMenu(); };
       const save = document.createElement("button");
-      save.type = "button"; save.className = "btn btn-sm btn-accent"; save.textContent = addChk.checked ? "Save + Add items" : "Save";
-      addChk.onchange = () => { save.textContent = addChk.checked ? "Save + Add items" : "Save"; };
+      save.type = "button"; save.className = "btn btn-sm btn-accent"; save.textContent = addChk.checked ? "Save + Add Coles items" : "Save";
+      addChk.onchange = () => { save.textContent = addChk.checked ? "Save + Add Coles items" : "Save"; };
       save.onclick = () => {
         const lunch = lIn.value.trim();
         const dinner = dIn.value.trim();
         state.mealPlan[d.iso] = { lunch, dinner };
         let addedCount = 0;
         if (addChk.checked) {
-          const toAdd = parseIngList(ingIn.value);
-          toAdd.forEach(ing => {
-            if (!state.items.some(i => !i.done && i.name.toLowerCase() === ing.toLowerCase())) {
+          const matched = [...matchMenuRecipe(lunch), ...matchMenuRecipe(dinner)];
+          matched.forEach(rawIng => {
+            const prod = resolveToColesProduct(rawIng);
+            if (!prod || !prod.name) return;
+            if (!state.items.some(i => !i.done && i.name.toLowerCase() === prod.name.toLowerCase())) {
               state.items.unshift({
                 id: "w" + Date.now() + Math.random().toString(36).slice(2,5),
-                name: ing, store: "Coles", price: null, note: `for ${d.ko} ${d.en}`, done: false
+                name: prod.name, store: "Coles", price: prod.price, was: prod.was, pct: prod.pct, img: prod.img,
+                note: `for ${d.ko} ${d.en}`, done: false
               });
               addedCount++;
             }
           });
         }
         editingMealIso = null;
-        toast(addedCount ? `Saved & added ${addedCount} items!` : "Saved Lunch & Dinner!");
+        toast(addedCount ? `Saved & added ${addedCount} Coles items!` : "Saved Lunch & Dinner!");
         render(); saveState();
       };
       btns.appendChild(cancel);
       btns.appendChild(save);
       ed.appendChild(lIn);
       ed.appendChild(dIn);
-      ed.appendChild(ingIn);
       ed.appendChild(addChkLabel);
       ed.appendChild(btns);
       planEl.appendChild(ed);
@@ -1218,67 +1385,6 @@ function renderMenu() {
       planEl.appendChild(row);
     }
   });
-
-  const savedCard = document.getElementById("menu-saved-card");
-  const el = document.getElementById("menu-list");
-  const recipes = getRecipes();
-  savedCard.classList.remove("hidden");
-  el.innerHTML = "";
-  if (!recipes.length) {
-    el.innerHTML = `<div class="empty">Add a dish &amp; ingredients above to save your recipe!</div>`;
-    return;
-  }
-  recipes.forEach(r => {
-    if (editingRecipeId === r.id) {
-      const ed = document.createElement("div");
-      ed.className = "meal-editor";
-      const nIn = document.createElement("input");
-      nIn.className = "input"; nIn.type = "text"; nIn.value = r.name || ""; nIn.placeholder = "Dish name";
-      const iIn = document.createElement("input");
-      iIn.className = "input"; iIn.type = "text"; iIn.value = (r.ingredients || []).join(", "); iIn.placeholder = "Ingredients (comma separated)";
-      const btns = document.createElement("div");
-      btns.className = "meal-editor-btns";
-      const delBtn = document.createElement("button");
-      delBtn.type = "button"; delBtn.className = "btn btn-sm btn-soft"; delBtn.textContent = "Delete";
-      delBtn.onclick = () => {
-        state.recipes = getRecipes().filter(x => x.id !== r.id);
-        editingRecipeId = null;
-        toast("Recipe deleted");
-        renderMenu(); saveState();
-      };
-      const cancel = document.createElement("button");
-      cancel.type = "button"; cancel.className = "btn btn-sm btn-soft"; cancel.textContent = "Cancel";
-      cancel.onclick = () => { editingRecipeId = null; renderMenu(); };
-      const save = document.createElement("button");
-      save.type = "button"; save.className = "btn btn-sm btn-accent"; save.textContent = "Save recipe";
-      save.onclick = () => {
-        const newName = nIn.value.trim();
-        if (!newName) return;
-        const newIngs = parseIngList(iIn.value);
-        state.recipes = getRecipes().map(x => x.id === r.id
-          ? { ...x, name: newName, keys: [...new Set([newName.toLowerCase(), ...(x.keys || [])])], ingredients: newIngs }
-          : x
-        );
-        editingRecipeId = null;
-        toast("Saved ingredients!");
-        renderMenu(); saveState();
-      };
-      btns.appendChild(delBtn);
-      btns.appendChild(cancel);
-      btns.appendChild(save);
-      ed.appendChild(nIn);
-      ed.appendChild(iIn);
-      ed.appendChild(btns);
-      el.appendChild(ed);
-    } else {
-      const row = document.createElement("div");
-      row.className = "row";
-      row.style.cursor = "pointer";
-      row.onclick = () => { editingRecipeId = r.id; renderMenu(); };
-      row.innerHTML = `<div class="thumb-fallback">🍲</div><div class="row-body"><div class="row-name">${esc(r.name)}</div><div class="row-note">${esc((r.ingredients || []).join(", ") || "Tap to set ingredients")}</div></div>`;
-      el.appendChild(row);
-    }
-  });
 }
 
 function render() {
@@ -1287,6 +1393,7 @@ function render() {
   renderStaples();
   renderDeals();
   renderMenu();
+  renderSettings();
 }
 
 // Tabs
@@ -1294,7 +1401,7 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     activeTab = btn.dataset.tab;
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
-    ["week", "staples", "deals", "menu"].forEach(t => {
+    ["week", "staples", "deals", "menu", "settings"].forEach(t => {
       document.getElementById("panel-" + t).classList.toggle("hidden", t !== activeTab);
     });
     renderHero();
@@ -1560,12 +1667,35 @@ document.getElementById("staple-form").addEventListener("submit", e => {
 document.getElementById("deals-search").addEventListener("input", () => { dealLimit = 40; renderDeals(); });
 document.getElementById("deals-more-btn").addEventListener("click", () => { dealLimit += 40; renderDeals(); });
 
+const recipeColesIn = document.getElementById("recipe-coles-search");
+const recipeColesDd = document.getElementById("recipe-coles-dd");
+if (recipeColesIn && recipeColesDd) {
+  recipeColesIn.addEventListener("input", () => {
+    const ms = searchCatalogColes(recipeColesIn.value, 15);
+    if (!ms.length) { recipeColesDd.classList.add("hidden"); return; }
+    recipeColesDd.innerHTML = "";
+    ms.forEach(m => {
+      recipeColesDd.appendChild(renderItemRow({
+        name: m.n, store: "Coles", price: m.p, was: m.w, pct: m.pct, img: m.i
+      }, {
+        noCheck: true,
+        onAdd: () => {
+          draftRecipeIngs.push({ name: m.n, store: "Coles", price: m.p || null, was: m.w || null, pct: m.pct || null, img: m.i || "" });
+          recipeColesIn.value = "";
+          recipeColesDd.classList.add("hidden");
+          renderDraftRecipeIngs();
+        }
+      }));
+    });
+    recipeColesDd.classList.remove("hidden");
+  });
+}
+
 document.getElementById("menu-form").addEventListener("submit", e => {
   e.preventDefault();
   const name = document.getElementById("menu-name").value.trim();
-  const ingRaw = document.getElementById("menu-ings-input").value.trim();
   if (!name) return;
-  const ings = parseIngList(ingRaw);
+  const ings = draftRecipeIngs.slice();
   const existing = getRecipes().find(r => r.name.toLowerCase() === name.toLowerCase());
   if (existing) {
     state.recipes = getRecipes().map(r => r.id === existing.id ? { ...r, ingredients: ings.length ? ings : r.ingredients } : r);
@@ -1573,9 +1703,11 @@ document.getElementById("menu-form").addEventListener("submit", e => {
     state.recipes = [{ id: "r_" + Date.now(), name, keys: [name.toLowerCase()], ingredients: ings }, ...getRecipes()];
   }
   document.getElementById("menu-name").value = "";
-  document.getElementById("menu-ings-input").value = "";
-  toast(ings.length ? `Saved "${name}" (${ings.length} ingredients)!` : `Saved "${name}"!`);
-  renderMenu(); saveState();
+  if (recipeColesIn) recipeColesIn.value = "";
+  if (recipeColesDd) recipeColesDd.classList.add("hidden");
+  draftRecipeIngs = [];
+  toast(ings.length ? `Saved "${name}" (${ings.length} Coles items)!` : `Saved "${name}"!`);
+  renderSettings(); saveState();
 });
 
 // Flybuys modal (private, stored in Firestore ONLY)
