@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Market List">
+<meta name="theme-color" content="#2B5942">
+<link rel="manifest" href="manifest.json">
+<title>Our Market List</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --bg: #F4F1EA;
+    --card: #FFFFFF;
+    --fill: #EDE9DF;
+    --text: #1F2421;
+    --sub: #5A635D;
+    --quiet: #7F8781;
+    --line: rgba(31, 36, 33, 0.09);
+    --accent: #2B5942;
+    --accent-soft: #E5EFE8;
+    --terra: #D65A31;
+    --terra-soft: #FCECE6;
+    --coles: #E01A22;
+    --coles-soft: #FDECEC;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+  body {
+    padding: 14px 14px calc(92px + env(safe-area-inset-bottom));
+  }
+  .hidden { display: none !important; }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Login screen */
+  .auth-wrap {
+    min-height: 82vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .auth-card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--card);
+    border-radius: 24px;
+    padding: 28px 22px;
+    text-align: center;
+    box-shadow: 0 12px 36px rgba(24, 32, 26, 0.08);
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .auth-icon {
+    width: 56px; height: 56px;
+    border-radius: 18px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin: 0 auto;
+  }
+  .auth-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+  .auth-sub { margin: 0; font-size: 13px; color: var(--sub); line-height: 1.5; }
+  .google-btn {
+    appearance: none;
+    border: 1px solid rgba(31,36,33,0.14);
+    background: #FFFFFF;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 16px;
+    border-radius: 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  .google-btn:active { transform: scale(0.985); }
+  .auth-err {
+    font-size: 12.5px;
+    color: #B42318;
+    background: #FEF3F2;
+    padding: 10px 12px;
+    border-radius: 12px;
+    line-height: 1.4;
+  }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, #244C38 0%, #31664C 100%);
+    color: #FFFFFF;
+    border-radius: 18px;
+    padding: 13px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(36, 76, 56, 0.16);
+  }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .hero-title { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+  .hero-sub { margin: 2px 0 0; font-size: 11.5px; color: rgba(255,255,255,0.78); }
+  .hero-right { display: flex; align-items: center; gap: 8px; }
+  .hero-emoji {
+    width: 30px; height: 30px; border-radius: 10px;
+    background: rgba(255,255,255,0.16);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .sync-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: #7BF1A8; display: inline-block;
+  }
+  .signout-btn {
+    appearance: none; border: none; background: rgba(255,255,255,0.16);
+    color: #fff; font-size: 11px; font-weight: 600;
+    padding: 4px 9px; border-radius: 999px; cursor: pointer; font-family: inherit;
+  }
+  .hero-stats { display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; }
+  .hero-num { font-size: 20px; font-weight: 800; margin-right: 4px; }
+  .hero-track { height: 5px; background: rgba(255,255,255,0.22); border-radius: 999px; overflow: hidden; }
+  .hero-fill { height: 100%; background: #9EE8B5; border-radius: 999px; transition: width 220ms ease; }
+
+  /* Flybuys button */
+  .flybuys-btn {
+    appearance: none;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(24, 32, 26, 0.04);
+  }
+  .flybuys-btn:active { transform: scale(0.985); }
+  .fb-left { display: flex; align-items: center; gap: 9px; }
+  .fb-badge {
+    background: #0057B8; color: #fff;
+    font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 8px;
+  }
+  .fb-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+  .fb-title { font-size: 13px; font-weight: 700; }
+  .fb-sub { font-size: 11px; color: var(--quiet); }
+  .fb-scan {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 700;
+    color: var(--accent); background: var(--accent-soft);
+    padding: 5px 10px; border-radius: 999px;
+  }
+
+  /* Add bar */
+  .add-bar {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 10px;
+    border: 1px solid var(--line);
+    box-shadow: 0 2px 10px rgba(24,32,26,0.03);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .add-row { display: flex; gap: 7px; align-items: center; }
+  .input, .select {
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid transparent;
+    border-radius: 11px;
+    padding: 9px 11px;
+    outline: none;
+  }
+  .input:focus, .select:focus { border-color: var(--accent); background: #fff; }
+  .input-grow { flex: 1; min-width: 0; }
+  .add-extras { display: grid; grid-template-columns: 110px 90px 1fr; gap: 7px; }
+  .btn {
+    appearance: none; border: none; font-family: inherit; cursor: pointer;
+    font-weight: 700; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn-round {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--accent); color: #fff; font-size: 20px; flex-shrink: 0;
+  }
+  .btn-soft { background: var(--fill); color: var(--sub); padding: 8px 11px; font-size: 12px; }
+  .btn-accent { background: var(--accent); color: #fff; padding: 8px 13px; font-size: 12.5px; }
+  .btn-danger { background: #FDECEC; color: #C02626; padding: 7px 11px; font-size: 12px; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+
+  /* Card & rows */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 12px;
+    border: 1px solid var(--line);
+    box-shadow: 0 2px 10px rgba(24,32,26,0.03);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .section-title { margin: 0; font-size: 13.5px; font-weight: 800; color: var(--text); }
+  .list { display: flex; flex-direction: column; gap: 2px; }
+  .row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 6px;
+    border-radius: 12px;
+    border-bottom: 1px solid rgba(31,36,33,0.05);
+  }
+  .row:last-child { border-bottom: none; }
+  .check {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid #BCC4BE;
+    background: #fff; flex-shrink: 0;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0; color: #fff; font-size: 12px;
+  }
+  .check.checked { background: var(--accent); border-color: var(--accent); }
+  .thumb {
+    width: 40px; height: 40px; border-radius: 10px;
+    object-fit: cover; background: #F7F5F0; border: 1px solid rgba(31,36,33,0.06);
+    flex-shrink: 0;
+  }
+  .thumb-fallback {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--fill); color: var(--sub);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 17px; flex-shrink: 0;
+  }
+  .row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .row-name { font-size: 13.5px; font-weight: 700; line-height: 1.25; word-break: break-word; }
+  .row-name.done { text-decoration: line-through; color: var(--quiet); font-weight: 500; }
+  .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .badge { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+  .badge-coles { background: var(--coles-soft); color: var(--coles); }
+  .badge-asian { background: #FFF4E5; color: #B45309; }
+  .badge-other { background: var(--fill); color: var(--sub); }
+  .badge-off { background: var(--terra-soft); color: var(--terra); }
+  .row-note { font-size: 11px; color: var(--quiet); }
+  .row-price-col {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 1px;
+    flex-shrink: 0; min-width: 46px;
+  }
+  .price-now { font-size: 13.5px; font-weight: 800; color: var(--text); }
+  .price-now.sale { color: var(--terra); }
+  .price-was { font-size: 11px; color: var(--quiet); text-decoration: line-through; }
+  .del-btn {
+    appearance: none; border: none; background: transparent;
+    color: #B2B9B4; font-size: 16px; padding: 4px 6px; cursor: pointer; flex-shrink: 0;
+  }
+  .del-btn:active { color: #C02626; }
+
+  /* Basket total bar */
+  .basket-total {
+    margin-top: 6px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .bt-label { font-size: 12px; font-weight: 700; color: var(--accent); }
+  .bt-sub { font-size: 11px; color: var(--sub); }
+  .bt-amt { font-size: 16px; font-weight: 800; color: var(--accent); }
+
+  /* Filters */
+  .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip {
+    appearance: none; border: 1px solid var(--line);
+    background: var(--card); color: var(--sub);
+    font-family: inherit; font-size: 12px; font-weight: 700;
+    padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* Bottom nav */
+  .bottom-nav-wrap {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 8px 14px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, rgba(244,241,234,0.98) 65%, rgba(244,241,234,0));
+    z-index: 50;
+  }
+  .bottom-nav {
+    max-width: 440px; margin: 0 auto;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(31,36,33,0.09);
+    border-radius: 999px;
+    padding: 5px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    box-shadow: 0 10px 26px rgba(24,32,26,0.12);
+  }
+  .nav-btn {
+    appearance: none; border: none; background: transparent;
+    color: var(--quiet); font-family: inherit;
+    font-size: 11px; font-weight: 700;
+    padding: 7px 4px; border-radius: 999px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    cursor: pointer;
+  }
+  .nav-btn.active { background: var(--accent-soft); color: var(--accent); }
+  .nav-emoji { font-size: 15px; line-height: 1; }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(15,20,17,0.72);
+    backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+  }
+  .modal-sheet {
+    width: 100%; max-width: 420px;
+    background: #fff; color: #1F2421;
+    border-radius: 22px; padding: 16px;
+    display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+  .fb-img { width: 100%; height: auto; border-radius: 14px; display: block; background: #fff; }
+  .fb-empty {
+    border: 1.5px dashed #C7CFC9; border-radius: 14px;
+    padding: 24px 16px; text-align: center;
+    font-size: 13px; color: var(--sub); line-height: 1.5;
+  }
+  .search-dd {
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+    display: flex; flex-direction: column; gap: 4px;
+    max-height: 250px; overflow-y: auto;
+  }
+  .empty { text-align: center; font-size: 12.5px; color: var(--quiet); padding: 18px 8px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%);
+    background: #1F2421; color: #fff;
+    padding: 9px 14px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; z-index: 300;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+  }
+</style>
+</head>
+<body>
+
+<!-- Auth Gate -->
+<div id="auth-screen" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-icon">🛒</div>
+    <h1 class="auth-title">Our Market List</h1>
+    <p class="auth-sub">Private shared Coles shopping list.<br>Sign in with an allowed Google account to continue.</p>
+    <button class="google-btn" id="google-signin-btn" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"/></svg>
+      Continue with Google
+    </button>
+    <div id="auth-err" class="auth-err hidden"></div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app-screen" class="wrap hidden">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <h1 class="hero-title" id="hero-title">This Week's List</h1>
+        <p class="hero-sub" id="hero-sub"><span class="sync-dot"></span> Live sync · Coles</p>
+      </div>
+      <div class="hero-right">
+        <button class="signout-btn" id="signout-btn" type="button">Sign out</button>
+        <span class="hero-emoji" id="hero-emoji">🛍️</span>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div><span class="hero-num" id="hero-num">0</span><span id="hero-unit">left</span></div>
+      <span id="hero-pct">0%</span>
+    </div>
+    <div class="hero-track"><div class="hero-fill" id="hero-fill" style="width:0%"></div></div>
+  </header>
+
+  <!-- LIST TAB -->
+  <main id="panel-week" class="wrap" style="padding:0;">
+    <button class="flybuys-btn" id="flybuys-open-btn" type="button">
+      <span class="fb-left">
+        <span class="fb-badge">flybuys</span>
+        <span class="fb-meta">
+          <span class="fb-title">Coles Flybuys Card</span>
+          <span class="fb-sub" id="fb-btn-sub">Tap to scan barcode at checkout</span>
+        </span>
+      </span>
+      <span class="fb-scan">Barcode</span>
+    </button>
+
+    <form class="add-bar" id="week-form">
+      <div class="add-row">
+        <input class="input input-grow" id="week-name" type="text" placeholder="Search Coles deals or add item..." autocomplete="off" required>
+        <button class="btn btn-soft" id="week-more-btn" type="button">+</button>
+        <button class="btn btn-round" type="submit" aria-label="Add">+</button>
+      </div>
+      <div class="add-extras hidden" id="week-extras">
+        <select class="select" id="week-store">
+          <option value="Coles">Coles</option>
+          <option value="Asian Grocer">Asian Grocer</option>
+          <option value="Other">Other</option>
+        </select>
+        <input class="input" id="week-price" type="number" step="0.01" placeholder="$ Price">
+        <input class="input" id="week-note" type="text" placeholder="Note">
+      </div>
+      <div class="search-dd hidden" id="week-search-dd"></div>
+    </form>
+
+    <nav class="filters" id="week-filters"></nav>
+
+    <section class="card">
+      <div class="section-head"><h2 class="section-title" id="todo-heading">To buy</h2></div>
+      <div class="list" id="todo-list"></div>
+      <div class="basket-total" id="basket-total"></div>
+    </section>
+
+    <section class="card" id="done-card">
+      <div class="section-head">
+        <h2 class="section-title" id="done-heading">Done (0)</h2>
+        <button class="btn btn-sm btn-soft" id="clear-done-btn" type="button">Clear done</button>
+      </div>
+      <div class="list" id="done-list"></div>
+    </section>
+  </main>
+
+  <!-- STAPLES TAB -->
+  <main id="panel-staples" class="wrap hidden" style="padding:0;">
+    <form class="add-bar" id="staple-form">
+      <div class="add-row">
+        <input class="input input-grow" id="staple-name" type="text" placeholder="Add regular staple..." autocomplete="off" required>
+        <input class="input" id="staple-price" type="number" step="0.01" placeholder="$" style="width:76px;">
+        <button class="btn btn-round" type="submit">+</button>
+      </div>
+    </form>
+    <section class="card">
+      <div class="section-head"><h2 class="section-title">Regular staples</h2></div>
+      <div class="list" id="staples-list"></div>
+    </section>
+  </main>
+
+  <!-- 1/2 PRICE TAB -->
+  <main id="panel-deals" class="wrap hidden" style="padding:0;">
+    <div class="add-bar">
+      <input class="input" id="deals-search" type="text" placeholder="Search 390+ Coles specials..." autocomplete="off">
+      <div class="filters" id="deals-tier-filters"></div>
+      <div class="filters" id="deals-cat-filters"></div>
+    </div>
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title" id="deals-heading">Coles Specials</h2>
+        <span class="row-note" id="deals-updated"></span>
+      </div>
+      <div class="list" id="deals-list"></div>
+      <button class="btn btn-soft hidden" id="deals-more-btn" type="button">Show more</button>
+    </section>
+  </main>
+
+  <!-- MENU TAB -->
+  <main id="panel-menu" class="wrap hidden" style="padding:0;">
+    <form class="add-bar" id="menu-form">
+      <div class="add-row">
+        <input class="input input-grow" id="menu-name" type="text" placeholder="Add meal (e.g. Kimchi stew, Pasta)..." autocomplete="off" required>
+        <button class="btn btn-round" type="submit">+</button>
+      </div>
+    </form>
+    <section class="card">
+      <div class="section-head"><h2 class="section-title">This week's menu</h2></div>
+      <div class="list" id="menu-list"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav-wrap hidden" id="bottom-nav-wrap">
+  <nav class="bottom-nav">
+    <button class="nav-btn active" type="button" data-tab="week"><span class="nav-emoji">🛍️</span><span>List</span></button>
+    <button class="nav-btn" type="button" data-tab="staples"><span class="nav-emoji">📋</span><span>Staples</span></button>
+    <button class="nav-btn" type="button" data-tab="deals"><span class="nav-emoji">🏷️</span><span>1/2 Price</span></button>
+    <button class="nav-btn" type="button" data-tab="menu"><span class="nav-emoji">🍲</span><span>Menu</span></button>
+  </nav>
+</div>
+
+<!-- Flybuys Private Modal (stored ONLY in Firestore, never on GitHub) -->
+<div class="modal-bg hidden" id="flybuys-modal">
+  <div class="modal-sheet">
+    <div id="fb-img-wrap"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <label class="btn btn-sm btn-soft" style="cursor:pointer;">
+        Upload / Replace photo
+        <input id="fb-file-input" type="file" accept="image/*" class="hidden">
+      </label>
+      <button class="btn btn-sm btn-accent" id="fb-close-btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBTnAJDfjXVqEK8t-Z5GUK9Xh_RHVzI6tA",
+  authDomain: "our-market-list-fef12.firebaseapp.com",
+  projectId: "our-market-list-fef12",
+  storageBucket: "our-market-list-fef12.firebasestorage.app",
+  messagingSenderId: "78927889493",
+  appId: "1:78927889493:web:bb9cd17e34f71ee7ab40dc"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const SHARED_REF = doc(db, "lists", "shared");
+const FLYBUYS_REF = doc(db, "lists", "flybuys");
+
+const DEFAULT_STATE = {
+  items: [
+    { id: "w1", name: "Comfort Tahiti Dreams Beads 425g", store: "Coles", price: 13.25, was: 26.5, pct: 50, img: "img/comfort-beads.jpg", done: false, note: "1/2 price" },
+    { id: "w2", name: "Full Cream Milk 2L", store: "Coles", price: 3.1, img: "img/milk.jpg", done: false },
+    { id: "w3", name: "Free Range Eggs 12 pack", store: "Coles", price: 6.0, img: "img/eggs.jpg", done: false },
+    { id: "w4", name: "Kimchi 500g", store: "Asian Grocer", price: null, img: "img/kimchi.jpg", done: false }
+  ],
+  staples: [
+    { id: "s1", name: "Full Cream Milk 2L", store: "Coles", price: 3.1, img: "img/milk.jpg" },
+    { id: "s2", name: "Free Range Eggs 12 pack", store: "Coles", price: 6.0, img: "img/eggs.jpg" },
+    { id: "s3", name: "Chicken Breast 1kg", store: "Coles", price: 12.5, img: "img/chicken.jpg" },
+    { id: "s4", name: "Brown Onions 1kg", store: "Coles", price: 2.5, img: "img/onion.jpg" },
+    { id: "s5", name: "White Bread Loaf", store: "Coles", price: 2.7, img: "img/bread.jpg" },
+    { id: "s6", name: "Toilet Paper 12 pack", store: "Coles", price: 10.0, img: "img/toilet-paper.jpg" },
+    { id: "s7", name: "Paper Towel 4 pack", store: "Coles", price: 6.5, img: "img/paper-towel.jpg" },
+    { id: "s8", name: "Tofu Firm 300g", store: "Asian Grocer", price: null, img: "img/tofu.jpg" }
+  ],
+  menus: []
+};
+
+const MENU_RECIPES = {
+  kimchi: ["Kimchi 500g", "Pork Belly", "Tofu Firm 300g", "Spring Onions"],
+  김치: ["Kimchi 500g", "Pork Belly", "Tofu Firm 300g", "Spring Onions"],
+  pasta: ["Pasta 500g", "Pasta Sauce", "Parmesan Cheese", "Garlic"],
+  파스타: ["Pasta 500g", "Pasta Sauce", "Parmesan Cheese", "Garlic"],
+  curry: ["Curry Roux / Paste", "Chicken Thigh", "Potatoes", "Carrots", "Brown Onions 1kg"],
+  카레: ["Curry Roux / Paste", "Chicken Thigh", "Potatoes", "Carrots", "Brown Onions 1kg"],
+  taco: ["Tortillas", "Beef Mince", "Avocado", "Tomatoes", "Shredded Cheese"],
+  타코: ["Tortillas", "Beef Mince", "Avocado", "Tomatoes", "Shredded Cheese"],
+  bibimbap: ["Spinach", "Carrots", "Mushrooms", "Free Range Eggs 12 pack", "Beef Mince"],
+  비빔밥: ["Spinach", "Carrots", "Mushrooms", "Free Range Eggs 12 pack", "Beef Mince"],
+  bulgogi: ["Beef Slices", "Brown Onions 1kg", "Carrots", "Spring Onions"],
+  불고기: ["Beef Slices", "Brown Onions 1kg", "Carrots", "Spring Onions"]
+};
+
+let state = structuredClone(DEFAULT_STATE);
+let deals = [];
+let dealsUpdated = "";
+let activeTab = "week";
+let weekFilter = "All";
+let dealTier = "all";
+let dealCat = "All";
+let dealLimit = 40;
+let unsubShared = null;
+let flybuysDataUrl = "";
+let toastTimer = null;
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 2000);
+}
+
+function fmt(n) {
+  return "$" + Number(n).toFixed(2);
+}
+
+function esc(s) {
+  const d = document.createElement("div");
+  d.textContent = s == null ? "" : String(s);
+  return d.innerHTML;
+}
+
+function saveState() {
+  setDoc(SHARED_REF, state).catch(err => toast("Sync error: " + err.code));
+}
+
+function makeThumb(src, emoji = "🛍️") {
+  if (src && (src.startsWith("img/") || src.startsWith("https://"))) {
+    const img = document.createElement("img");
+    img.className = "thumb";
+    img.src = src;
+    img.loading = "lazy";
+    img.alt = "";
+    img.onerror = () => {
+      const fb = document.createElement("div");
+      fb.className = "thumb-fallback";
+      fb.textContent = emoji;
+      img.replaceWith(fb);
+    };
+    return img;
+  }
+  const fb = document.createElement("div");
+  fb.className = "thumb-fallback";
+  fb.textContent = emoji;
+  return fb;
+}
+
+function renderHero() {
+  const items = state.items || [];
+  const left = items.filter(i => !i.done).length;
+  const done = items.length - left;
+  const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+  const titles = {
+    week: ["This Week's List", "🛍️", left, "left", pct + "%"],
+    staples: ["Regular Staples", "📋", (state.staples || []).length, "saved", "Tap + to add"],
+    deals: ["Coles 1/2 Price", "🏷️", deals.length, "specials", "Live snapshot"],
+    menu: ["This Week's Menu", "🍲", (state.menus || []).length, "meals", "Auto ingredients"]
+  };
+  const [t, e, n, u, p] = titles[activeTab];
+  document.getElementById("hero-title").textContent = t;
+  document.getElementById("hero-emoji").textContent = e;
+  document.getElementById("hero-num").textContent = n;
+  document.getElementById("hero-unit").textContent = u;
+  document.getElementById("hero-pct").textContent = p;
+  document.getElementById("hero-fill").style.width = (activeTab === "week" ? pct : 100) + "%";
+}
+
+function renderItemRow(item, opts = {}) {
+  const row = document.createElement("div");
+  row.className = "row";
+
+  if (!opts.noCheck) {
+    const chk = document.createElement("button");
+    chk.type = "button";
+    chk.className = "check" + (item.done ? " checked" : "");
+    chk.textContent = item.done ? "✓" : "";
+    chk.onclick = () => {
+      item.done = !item.done;
+      render();
+      saveState();
+    };
+    row.appendChild(chk);
+  }
+
+  row.appendChild(makeThumb(item.img || item.image_url, item.store === "Asian Grocer" ? "🥢" : "🛒"));
+
+  const body = document.createElement("div");
+  body.className = "row-body";
+  const name = document.createElement("div");
+  name.className = "row-name" + (item.done ? " done" : "");
+  name.textContent = item.name;
+  body.appendChild(name);
+
+  const badges = document.createElement("div");
+  badges.className = "badges";
+  const store = item.store || "Coles";
+  const sb = document.createElement("span");
+  sb.className = "badge " + (store === "Coles" ? "badge-coles" : store === "Asian Grocer" ? "badge-asian" : "badge-other");
+  sb.textContent = store;
+  badges.appendChild(sb);
+
+  if (item.pct && item.pct > 0) {
+    const pb = document.createElement("span");
+    pb.className = "badge badge-off";
+    pb.textContent = "-" + item.pct + "%";
+    badges.appendChild(pb);
+  }
+  if (item.note && !item.was) {
+    const nt = document.createElement("span");
+    nt.className = "row-note";
+    nt.textContent = item.note;
+    badges.appendChild(nt);
+  }
+  body.appendChild(badges);
+  row.appendChild(body);
+
+  if (item.price != null) {
+    const pc = document.createElement("div");
+    pc.className = "row-price-col";
+    const now = document.createElement("span");
+    now.className = "price-now" + (item.was && item.was > item.price ? " sale" : "");
+    now.textContent = fmt(item.price);
+    pc.appendChild(now);
+    if (item.was && item.was > item.price) {
+      const was = document.createElement("span");
+      was.className = "price-was";
+      was.textContent = fmt(item.was);
+      pc.appendChild(was);
+    }
+    row.appendChild(pc);
+  }
+
+  if (opts.onAdd) {
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "btn btn-sm btn-accent";
+    addBtn.textContent = "Add";
+    addBtn.onclick = opts.onAdd;
+    row.appendChild(addBtn);
+  }
+  if (opts.onDel) {
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "del-btn";
+    del.textContent = "×";
+    del.onclick = opts.onDel;
+    row.appendChild(del);
+  }
+  return row;
+}
+
+function renderWeek() {
+  const filters = ["All", "Coles", "Asian Grocer", "Other"];
+  const fEl = document.getElementById("week-filters");
+  fEl.innerHTML = "";
+  filters.forEach(f => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (weekFilter === f ? " active" : "");
+    b.textContent = f;
+    b.onclick = () => { weekFilter = f; renderWeek(); };
+    fEl.appendChild(b);
+  });
+
+  const all = (state.items || []).filter(i => weekFilter === "All" || (i.store || "Coles") === weekFilter);
+  const todos = all.filter(i => !i.done);
+  const dones = all.filter(i => i.done);
+
+  document.getElementById("todo-heading").textContent = `To buy (${todos.length})`;
+  const todoList = document.getElementById("todo-list");
+  todoList.innerHTML = "";
+  if (!todos.length) {
+    todoList.innerHTML = `<div class="empty">Nothing left to buy 🎉</div>`;
+  } else {
+    todos.forEach(item => {
+      todoList.appendChild(renderItemRow(item, {
+        onDel: () => {
+          state.items = state.items.filter(x => x.id !== item.id);
+          render();
+          saveState();
+        }
+      }));
+    });
+  }
+
+  let total = 0, saved = 0, unpriced = 0;
+  todos.forEach(i => {
+    if (i.price != null) {
+      total += Number(i.price);
+      if (i.was && i.was > i.price) saved += (Number(i.was) - Number(i.price));
+    } else unpriced++;
+  });
+  const bt = document.getElementById("basket-total");
+  bt.innerHTML = `<div><div class="bt-label">Basket total</div><div class="bt-sub">${saved > 0 ? "Saving " + fmt(saved) + " · " : ""}${unpriced ? unpriced + " unpriced" : "All priced"}</div></div><div class="bt-amt">${fmt(total)}</div>`;
+
+  document.getElementById("done-heading").textContent = `Done (${dones.length})`;
+  const doneList = document.getElementById("done-list");
+  doneList.innerHTML = "";
+  dones.forEach(item => {
+    doneList.appendChild(renderItemRow(item, {
+      onDel: () => {
+        state.items = state.items.filter(x => x.id !== item.id);
+        render();
+        saveState();
+      }
+    }));
+  });
+}
+
+function renderStaples() {
+  const el = document.getElementById("staples-list");
+  el.innerHTML = "";
+  (state.staples || []).forEach(st => {
+    el.appendChild(renderItemRow(st, {
+      noCheck: true,
+      onAdd: () => {
+        state.items.unshift({
+          id: "w" + Date.now(),
+          name: st.name, store: st.store || "Coles", price: st.price ?? null, img: st.img || "", done: false
+        });
+        toast("Added " + st.name);
+        render();
+        saveState();
+      },
+      onDel: () => {
+        state.staples = state.staples.filter(x => x.id !== st.id);
+        render();
+        saveState();
+      }
+    }));
+  });
+}
+
+function renderDeals() {
+  const tiers = [["all", "All"], ["half", "1/2 Price"], ["40", "40%+ Off"]];
+  const tf = document.getElementById("deals-tier-filters");
+  tf.innerHTML = "";
+  tiers.forEach(([k, lbl]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip" + (dealTier === k ? " active" : "");
+    b.textContent = lbl;
+    b.onclick = () => { dealTier = k; dealLimit = 40; renderDeals(); };
+    tf.appendChild(b);
+  });
+
+  const cats = ["All", "Health & Beauty", "Household", "Snacks", "Drinks", "Fridge & Frozen", "Pantry", "Pets & Baby"];
+  const cf = document.getElementById("deals-cat-filters");
+  cf.innerHTML = "";
+  cats.forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip" + (dealCat === c ? " active" : "");
+    b.textContent = c;
+    b.onclick = () => { dealCat = c; dealLimit = 40; renderDeals(); };
+    cf.appendChild(b);
+  });
+
+  const q = document.getElementById("deals-search").value.trim().toLowerCase();
+  const filtered = deals.filter(d => {
+    if (dealTier === "half" && !d.is_half) return false;
+    if (dealTier === "40" && d.is_half) return false;
+    if (dealCat !== "All" && d.category !== dealCat) return false;
+    if (q && !d.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  document.getElementById("deals-heading").textContent = `Coles Specials (${filtered.length})`;
+  document.getElementById("deals-updated").textContent = dealsUpdated ? dealsUpdated : "";
+  const list = document.getElementById("deals-list");
+  list.innerHTML = "";
+  filtered.slice(0, dealLimit).forEach(d => {
+    list.appendChild(renderItemRow({
+      name: d.name, store: "Coles", price: d.price, was: d.was_price || d.was, pct: d.pct, img: d.image_url
+    }, {
+      noCheck: true,
+      onAdd: () => {
+        state.items.unshift({
+          id: "w" + Date.now() + Math.random().toString(36).slice(2,5),
+          name: d.name, store: "Coles", price: d.price, was: d.was_price || d.was || null, pct: d.pct || null, img: d.image_url || "", done: false
+        });
+        toast("Added to list!");
+        render();
+        saveState();
+      }
+    }));
+  });
+  document.getElementById("deals-more-btn").classList.toggle("hidden", filtered.length <= dealLimit);
+}
+
+function renderMenu() {
+  const el = document.getElementById("menu-list");
+  el.innerHTML = "";
+  if (!(state.menus || []).length) {
+    el.innerHTML = `<div class="empty">Add a meal like "Kimchi stew" or "Pasta" to auto-add ingredients!</div>`;
+    return;
+  }
+  state.menus.forEach(m => {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<div class="thumb-fallback">🍲</div><div class="row-body"><div class="row-name">${esc(m.name)}</div><div class="row-note">${esc((m.ingredients || []).join(", ") || "Custom meal")}</div></div>`;
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "del-btn"; del.textContent = "×";
+    del.onclick = () => {
+      state.menus = state.menus.filter(x => x.id !== m.id);
+      render(); saveState();
+    };
+    row.appendChild(del);
+    el.appendChild(row);
+  });
+}
+
+function render() {
+  renderHero();
+  renderWeek();
+  renderStaples();
+  renderDeals();
+  renderMenu();
+}
+
+// Tabs
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
+    ["week", "staples", "deals", "menu"].forEach(t => {
+      document.getElementById("panel-" + t).classList.toggle("hidden", t !== activeTab);
+    });
+    renderHero();
+  });
+});
+
+// Add item + quick search over deals.json
+const weekName = document.getElementById("week-name");
+const weekDd = document.getElementById("week-search-dd");
+weekName.addEventListener("input", () => {
+  const q = weekName.value.trim().toLowerCase();
+  if (q.length < 2) { weekDd.classList.add("hidden"); return; }
+  const matches = deals.filter(d => d.name.toLowerCase().includes(q)).slice(0, 6);
+  if (!matches.length) { weekDd.classList.add("hidden"); return; }
+  weekDd.innerHTML = "";
+  matches.forEach(d => {
+    weekDd.appendChild(renderItemRow({
+      name: d.name, store: "Coles", price: d.price, was: d.was_price || d.was, pct: d.pct, img: d.image_url
+    }, {
+      noCheck: true,
+      onAdd: () => {
+        state.items.unshift({
+          id: "w" + Date.now(),
+          name: d.name, store: "Coles", price: d.price, was: d.was_price || d.was || null, pct: d.pct || null, img: d.image_url || "", done: false
+        });
+        weekName.value = "";
+        weekDd.classList.add("hidden");
+        toast("Added " + d.name);
+        render(); saveState();
+      }
+    }));
+  });
+  weekDd.classList.remove("hidden");
+});
+
+document.getElementById("week-more-btn").addEventListener("click", () => {
+  document.getElementById("week-extras").classList.toggle("hidden");
+});
+
+document.getElementById("week-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = weekName.value.trim();
+  if (!name) return;
+  const priceRaw = document.getElementById("week-price").value;
+  state.items.unshift({
+    id: "w" + Date.now(),
+    name,
+    store: document.getElementById("week-store").value,
+    price: priceRaw ? parseFloat(priceRaw) : null,
+    note: document.getElementById("week-note").value.trim(),
+    done: false
+  });
+  weekName.value = "";
+  document.getElementById("week-price").value = "";
+  document.getElementById("week-note").value = "";
+  weekDd.classList.add("hidden");
+  render(); saveState();
+});
+
+document.getElementById("clear-done-btn").addEventListener("click", () => {
+  state.items = (state.items || []).filter(i => !i.done);
+  render(); saveState();
+});
+
+document.getElementById("staple-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = document.getElementById("staple-name").value.trim();
+  if (!name) return;
+  const pr = document.getElementById("staple-price").value;
+  state.staples.unshift({ id: "s" + Date.now(), name, store: "Coles", price: pr ? parseFloat(pr) : null });
+  document.getElementById("staple-name").value = "";
+  document.getElementById("staple-price").value = "";
+  render(); saveState();
+});
+
+document.getElementById("deals-search").addEventListener("input", () => { dealLimit = 40; renderDeals(); });
+document.getElementById("deals-more-btn").addEventListener("click", () => { dealLimit += 40; renderDeals(); });
+
+document.getElementById("menu-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = document.getElementById("menu-name").value.trim();
+  if (!name) return;
+  const low = name.toLowerCase();
+  let ings = [];
+  for (const [k, v] of Object.entries(MENU_RECIPES)) {
+    if (low.includes(k)) { ings = v; break; }
+  }
+  state.menus = state.menus || [];
+  state.menus.unshift({ id: "m" + Date.now(), name, ingredients: ings });
+  ings.forEach(ing => {
+    if (!state.items.some(i => !i.done && i.name.toLowerCase() === ing.toLowerCase())) {
+      state.items.unshift({ id: "w" + Date.now() + Math.random().toString(36).slice(2,5), name: ing, store: "Coles", price: null, note: "for " + name, done: false });
+    }
+  });
+  document.getElementById("menu-name").value = "";
+  toast(ings.length ? `Added ${ings.length} ingredients!` : "Meal added!");
+  render(); saveState();
+});
+
+// Flybuys modal (private, stored in Firestore ONLY)
+const fbModal = document.getElementById("flybuys-modal");
+function renderFbModal() {
+  const wrap = document.getElementById("fb-img-wrap");
+  if (flybuysDataUrl) {
+    wrap.innerHTML = `<img class="fb-img" src="${flybuysDataUrl}" alt="Coles Flybuys barcode">`;
+    document.getElementById("fb-btn-sub").textContent = "Tap to scan barcode at checkout";
+  } else {
+    wrap.innerHTML = `<div class="fb-empty">🔒 Stored privately in your encrypted database (never on GitHub).<br><br>Tap <b>Upload / Replace photo</b> below once to save your Flybuys screenshot for both phones.</div>`;
+    document.getElementById("fb-btn-sub").textContent = "Tap to upload private barcode once";
+  }
+}
+document.getElementById("flybuys-open-btn").addEventListener("click", () => { renderFbModal(); fbModal.classList.remove("hidden"); });
+document.getElementById("fb-close-btn").addEventListener("click", () => fbModal.classList.add("hidden"));
+fbModal.addEventListener("click", e => { if (e.target === fbModal) fbModal.classList.add("hidden"); });
+document.getElementById("fb-file-input").addEventListener("change", e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 1000;
+      const scale = Math.min(1, maxW / img.width);
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const dataUrl = c.toDataURL("image/jpeg", 0.9);
+      flybuysDataUrl = dataUrl;
+      renderFbModal();
+      setDoc(FLYBUYS_REF, { dataUrl, updatedAt: Date.now() }).then(() => toast("Barcode saved privately!"));
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// Load deals.json snapshot
+fetch("deals.json")
+  .then(r => r.json())
+  .then(d => {
+    deals = d.items || [];
+    dealsUpdated = d.updated_at || "";
+    renderDeals();
+    renderHero();
+  })
+  .catch(() => {});
+
+// Auth flow
+document.getElementById("google-signin-btn").addEventListener("click", () => {
+  const errEl = document.getElementById("auth-err");
+  errEl.classList.add("hidden");
+  signInWithPopup(auth, new GoogleAuthProvider()).catch(err => {
+    errEl.textContent = err.message || "Sign-in cancelled.";
+    errEl.classList.remove("hidden");
+  });
+});
+
+document.getElementById("signout-btn").addEventListener("click", () => {
+  if (unsubShared) { unsubShared(); unsubShared = null; }
+  signOut(auth);
+});
+
+onAuthStateChanged(auth, async (user) => {
+  const authScreen = document.getElementById("auth-screen");
+  const appScreen = document.getElementById("app-screen");
+  const navWrap = document.getElementById("bottom-nav-wrap");
+  const errEl = document.getElementById("auth-err");
+
+  if (!user) {
+    authScreen.classList.remove("hidden");
+    appScreen.classList.add("hidden");
+    navWrap.classList.add("hidden");
+    return;
+  }
+
+  try {
+    // Verify Firestore security rules allow this user
+    await getDoc(SHARED_REF);
+  } catch (err) {
+    errEl.textContent = `Access denied for ${user.email}. This is a private list.`;
+    errEl.classList.remove("hidden");
+    await signOut(auth);
+    return;
+  }
+
+  authScreen.classList.add("hidden");
+  appScreen.classList.remove("hidden");
+  navWrap.classList.remove("hidden");
+
+  if (unsubShared) unsubShared();
+  unsubShared = onSnapshot(SHARED_REF, snap => {
+    if (snap.exists()) {
+      const data = snap.data();
+      state = {
+        items: Array.isArray(data.items) ? data.items : DEFAULT_STATE.items,
+        staples: Array.isArray(data.staples) ? data.staples : DEFAULT_STATE.staples,
+        menus: Array.isArray(data.menus) ? data.menus : []
+      };
+    } else {
+      state = structuredClone(DEFAULT_STATE);
+      setDoc(SHARED_REF, state).catch(() => {});
+    }
+    render();
+  });
+
+  onSnapshot(FLYBUYS_REF, snap => {
+    flybuysDataUrl = snap.exists() ? (snap.data().dataUrl || "") : "";
+    renderFbModal();
+  });
+});
+</script>
+</body>
+</html>
