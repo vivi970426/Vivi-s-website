@@ -379,6 +379,11 @@
   .meal-slot-val.empty-txt { color: var(--quiet); font-weight: 500; }
   .meal-editor { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin: 4px 0; background: var(--surface-2); border-radius: 12px; border: 1px solid var(--line); }
   .meal-editor-btns { display: flex; justify-content: flex-end; gap: 6px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; margin-bottom: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; font-size: 12.5px; font-weight: 600; color: var(--text); }
+  .toggle-row label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; }
+  .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .editor-check { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--sub); cursor: pointer; }
+  .editor-check input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -517,6 +522,12 @@
       <div class="section-head">
         <h2 class="section-title">Lunch &amp; Dinner</h2>
         <span class="row-note">Tap a day to edit</span>
+      </div>
+      <div class="toggle-row">
+        <label for="menu-auto-add-toggle">
+          <span>Auto-add ingredients to list</span>
+        </label>
+        <input id="menu-auto-add-toggle" type="checkbox" checked>
       </div>
       <div class="list" id="menu-plan-list"></div>
     </section>
@@ -695,6 +706,7 @@ function saveLocalCache(s, ts) {
       staples: s.staples || [],
       menus: s.menus || [],
       mealPlan: s.mealPlan || {},
+      autoAddIngredients: s.autoAddIngredients !== false,
       updatedAt: ts || localUpdatedAt || Date.now()
     }));
   } catch (_) {}
@@ -731,6 +743,7 @@ function saveState() {
     staples: state.staples || [],
     menus: state.menus || [],
     mealPlan: state.mealPlan || {},
+    autoAddIngredients: state.autoAddIngredients !== false,
     priceSyncV: PRICE_SYNC_VERSION,
     updatedAt: localUpdatedAt
   });
@@ -1078,6 +1091,16 @@ function matchMenuRecipe(text) {
 
 function renderMenu() {
   state.mealPlan = state.mealPlan || {};
+  const autoAdd = state.autoAddIngredients !== false;
+  const autoToggle = document.getElementById("menu-auto-add-toggle");
+  if (autoToggle) {
+    autoToggle.checked = autoAdd;
+    autoToggle.onchange = () => {
+      state.autoAddIngredients = autoToggle.checked;
+      toast(autoToggle.checked ? "Auto-add ingredients: ON" : "Auto-add ingredients: OFF");
+      saveState();
+    };
+  }
   const days = buildWeekDays(menuWeekOffset);
   const prevBtn = document.getElementById("menu-prev-week");
   const nextBtn = document.getElementById("menu-next-week");
@@ -1100,28 +1123,38 @@ function renderMenu() {
       lIn.className = "input"; lIn.type = "text"; lIn.placeholder = "Lunch (e.g. Kimchi fried rice)"; lIn.value = entry.lunch || "";
       const dIn = document.createElement("input");
       dIn.className = "input"; dIn.type = "text"; dIn.placeholder = "Dinner (e.g. Kimchi stew, Pasta)"; dIn.value = entry.dinner || "";
+      const addChkLabel = document.createElement("label");
+      addChkLabel.className = "editor-check";
+      const addChk = document.createElement("input");
+      addChk.type = "checkbox"; addChk.checked = autoAdd;
+      const addChkText = document.createElement("span");
+      addChkText.textContent = "Add matching ingredients to list";
+      addChkLabel.appendChild(addChk); addChkLabel.appendChild(addChkText);
       const btns = document.createElement("div");
       btns.className = "meal-editor-btns";
       const cancel = document.createElement("button");
       cancel.type = "button"; cancel.className = "btn btn-sm btn-soft"; cancel.textContent = "Cancel";
       cancel.onclick = () => { editingMealIso = null; renderMenu(); };
       const save = document.createElement("button");
-      save.type = "button"; save.className = "btn btn-sm btn-accent"; save.textContent = "Save + Add items";
+      save.type = "button"; save.className = "btn btn-sm btn-accent"; save.textContent = addChk.checked ? "Save + Add items" : "Save";
+      addChk.onchange = () => { save.textContent = addChk.checked ? "Save + Add items" : "Save"; };
       save.onclick = () => {
         const lunch = lIn.value.trim();
         const dinner = dIn.value.trim();
         state.mealPlan[d.iso] = { lunch, dinner };
-        const matched = [...matchMenuRecipe(lunch), ...matchMenuRecipe(dinner)];
         let addedCount = 0;
-        matched.forEach(ing => {
-          if (!state.items.some(i => !i.done && i.name.toLowerCase() === ing.toLowerCase())) {
-            state.items.unshift({
-              id: "w" + Date.now() + Math.random().toString(36).slice(2,5),
-              name: ing, store: "Coles", price: null, note: `for ${d.ko} ${d.en}`, done: false
-            });
-            addedCount++;
-          }
-        });
+        if (addChk.checked) {
+          const matched = [...matchMenuRecipe(lunch), ...matchMenuRecipe(dinner)];
+          matched.forEach(ing => {
+            if (!state.items.some(i => !i.done && i.name.toLowerCase() === ing.toLowerCase())) {
+              state.items.unshift({
+                id: "w" + Date.now() + Math.random().toString(36).slice(2,5),
+                name: ing, store: "Coles", price: null, note: `for ${d.ko} ${d.en}`, done: false
+              });
+              addedCount++;
+            }
+          });
+        }
         editingMealIso = null;
         toast(addedCount ? `Saved & added ${addedCount} items!` : "Saved Lunch & Dinner!");
         render(); saveState();
@@ -1130,6 +1163,7 @@ function renderMenu() {
       btns.appendChild(save);
       ed.appendChild(lIn);
       ed.appendChild(dIn);
+      ed.appendChild(addChkLabel);
       ed.appendChild(btns);
       planEl.appendChild(ed);
     } else {
@@ -1466,13 +1500,17 @@ document.getElementById("menu-form").addEventListener("submit", e => {
   }
   state.menus = state.menus || [];
   state.menus.unshift({ id: "m" + Date.now(), name, ingredients: ings });
-  ings.forEach(ing => {
-    if (!state.items.some(i => !i.done && i.name.toLowerCase() === ing.toLowerCase())) {
-      state.items.unshift({ id: "w" + Date.now() + Math.random().toString(36).slice(2,5), name: ing, store: "Coles", price: null, note: "for " + name, done: false });
-    }
-  });
+  let addedCount = 0;
+  if (state.autoAddIngredients !== false) {
+    ings.forEach(ing => {
+      if (!state.items.some(i => !i.done && i.name.toLowerCase() === ing.toLowerCase())) {
+        state.items.unshift({ id: "w" + Date.now() + Math.random().toString(36).slice(2,5), name: ing, store: "Coles", price: null, note: "for " + name, done: false });
+        addedCount++;
+      }
+    });
+  }
   document.getElementById("menu-name").value = "";
-  toast(ings.length ? `Added ${ings.length} ingredients!` : "Meal added!");
+  toast(addedCount ? `Added ${addedCount} ingredients!` : "Meal added!");
   render(); saveState();
 });
 
@@ -1597,7 +1635,8 @@ onAuthStateChanged(auth, async (user) => {
       items: Array.isArray(cached.items) ? cached.items : DEFAULT_STATE.items,
       staples: Array.isArray(cached.staples) ? cached.staples : DEFAULT_STATE.staples,
       menus: Array.isArray(cached.menus) ? cached.menus : [],
-      mealPlan: cached.mealPlan && typeof cached.mealPlan === "object" ? cached.mealPlan : {}
+      mealPlan: cached.mealPlan && typeof cached.mealPlan === "object" ? cached.mealPlan : {},
+      autoAddIngredients: cached.autoAddIngredients !== false
     };
     localUpdatedAt = Number(cached.updatedAt) || 0;
     render();
@@ -1620,7 +1659,8 @@ onAuthStateChanged(auth, async (user) => {
         items: up.items,
         staples: up.staples,
         menus: up.menus,
-        mealPlan: data.mealPlan && typeof data.mealPlan === "object" ? data.mealPlan : {}
+        mealPlan: data.mealPlan && typeof data.mealPlan === "object" ? data.mealPlan : {},
+        autoAddIngredients: data.autoAddIngredients !== false
       };
       if (remoteTs) localUpdatedAt = remoteTs;
       saveLocalCache(state, localUpdatedAt);
