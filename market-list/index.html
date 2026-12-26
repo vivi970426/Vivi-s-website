@@ -360,6 +360,25 @@
     font-size: 12.5px; font-weight: 600; z-index: 300;
     box-shadow: 0 8px 20px rgba(0,0,0,0.2);
   }
+  .week-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .week-nav-btn { width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
+  .week-nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .week-nav-label { font-size: 13px; font-weight: 700; color: var(--text); text-align: center; }
+  .week-nav-sub { font-size: 11px; color: var(--quiet); }
+  .meal-row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .meal-row:last-child { border-bottom: none; }
+  .meal-day-box { width: 46px; height: 46px; border-radius: 13px; background: var(--surface-2); display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .meal-day-box.today { background: var(--accent); color: #fff; }
+  .meal-day-ko { font-size: 11px; font-weight: 700; line-height: 1.1; }
+  .meal-day-en { font-size: 10.5px; opacity: 0.85; margin-top: 2px; }
+  .meal-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .meal-slot-row { display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 1.3; }
+  .meal-slot-tag { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); background: rgba(43,89,66,0.1); padding: 2px 6px; border-radius: 999px; flex: 0 0 auto; }
+  .meal-slot-tag.lunch { color: #9A5518; background: rgba(196,101,46,0.12); }
+  .meal-slot-val { font-weight: 600; color: var(--text); word-break: break-word; }
+  .meal-slot-val.empty-txt { color: var(--quiet); font-weight: 500; }
+  .meal-editor { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin: 4px 0; background: var(--surface-2); border-radius: 12px; border: 1px solid var(--line); }
+  .meal-editor-btns { display: flex; justify-content: flex-end; gap: 6px; }
 </style>
 </head>
 <body>
@@ -486,14 +505,29 @@
 
   <!-- MENU TAB -->
   <main id="panel-menu" class="wrap hidden" style="padding:0;">
+    <section class="card">
+      <div class="week-nav">
+        <button class="week-nav-btn" id="menu-prev-week" type="button" aria-label="Previous week">‹</button>
+        <div style="text-align:center;">
+          <div class="week-nav-label" id="menu-week-label">This Week</div>
+          <div class="week-nav-sub" id="menu-week-range"></div>
+        </div>
+        <button class="week-nav-btn" id="menu-next-week" type="button" aria-label="Next week">›</button>
+      </div>
+      <div class="section-head">
+        <h2 class="section-title">Lunch &amp; Dinner</h2>
+        <span class="row-note">Tap a day to edit</span>
+      </div>
+      <div class="list" id="menu-plan-list"></div>
+    </section>
     <form class="add-bar" id="menu-form">
       <div class="add-row">
-        <input class="input input-grow" id="menu-name" type="text" placeholder="Add meal (e.g. Kimchi stew, Pasta)..." autocomplete="off" required>
+        <input class="input input-grow" id="menu-name" type="text" placeholder="Quick recipe (e.g. Kimchi stew, Pasta)..." autocomplete="off" required>
         <button class="btn btn-round" type="submit">+</button>
       </div>
     </form>
-    <section class="card">
-      <div class="section-head"><h2 class="section-title">This week's menu</h2></div>
+    <section class="card hidden" id="menu-saved-card">
+      <div class="section-head"><h2 class="section-title">Saved meal ideas</h2></div>
       <div class="list" id="menu-list"></div>
     </section>
   </main>
@@ -640,6 +674,8 @@ let flybuysDataUrl = "";
 let toastTimer = null;
 let localUpdatedAt = 0;
 let pendingSave = false;
+let menuWeekOffset = 0; // 0 = this week, 1 = next week
+let editingMealIso = null;
 const LS_STATE_KEY = "oml_state_v2";
 
 function loadLocalCache() {
@@ -658,6 +694,7 @@ function saveLocalCache(s, ts) {
       items: s.items || [],
       staples: s.staples || [],
       menus: s.menus || [],
+      mealPlan: s.mealPlan || {},
       updatedAt: ts || localUpdatedAt || Date.now()
     }));
   } catch (_) {}
@@ -693,6 +730,7 @@ function saveState() {
     items: state.items || [],
     staples: state.staples || [],
     menus: state.menus || [],
+    mealPlan: state.mealPlan || {},
     priceSyncV: PRICE_SYNC_VERSION,
     updatedAt: localUpdatedAt
   });
@@ -974,7 +1012,14 @@ function renderDeals() {
     if (dealTier === "half" && !d.is_half) return false;
     if (dealTier === "40" && d.is_half) return false;
     if (dealCat !== "All" && d.category !== dealCat) return false;
-    if (q && !d.name.toLowerCase().includes(q)) return false;
+    if (q) {
+      const low = d.name.toLowerCase();
+      const words = low.split(/[^a-z0-9가-힣]+/).filter(Boolean);
+      const { toks, normPhrase, altPhrases } = expandSearchQueries(q);
+      const allToks = toks.length > 0 && toks.every(t => tokenMatches(low, words, t) > 0);
+      const anyAlt = altPhrases.some(p => p !== normPhrase && low.includes(p));
+      if (!allToks && !anyAlt) return false;
+    }
     return true;
   });
 
@@ -1002,14 +1047,121 @@ function renderDeals() {
   document.getElementById("deals-more-btn").classList.toggle("hidden", filtered.length <= dealLimit);
 }
 
-function renderMenu() {
-  const el = document.getElementById("menu-list");
-  el.innerHTML = "";
-  if (!(state.menus || []).length) {
-    el.innerHTML = `<div class="empty">Add a meal like "Kimchi stew" or "Pasta" to auto-add ingredients!</div>`;
-    return;
+function fmtIsoDate(dt) {
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function buildWeekDays(weekOffset = 0) {
+  const now = new Date();
+  const todayIso = fmtIsoDate(now);
+  const dow = now.getDay(); // 0=Sun..6=Sat
+  const mondayOffset = dow === 0 ? -6 : 1 - dow;
+  const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  return labels.map((ko, idx) => {
+    const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + mondayOffset + weekOffset * 7 + idx);
+    const iso = fmtIsoDate(dt);
+    return { ko, iso, isToday: iso === todayIso, en: `${dt.getMonth() + 1}/${dt.getDate()}` };
+  });
+}
+
+function matchMenuRecipe(text) {
+  const low = String(text || "").toLowerCase();
+  if (!low) return [];
+  for (const [k, v] of Object.entries(MENU_RECIPES)) {
+    if (low.includes(k)) return v;
   }
-  state.menus.forEach(m => {
+  return [];
+}
+
+function renderMenu() {
+  state.mealPlan = state.mealPlan || {};
+  const days = buildWeekDays(menuWeekOffset);
+  const prevBtn = document.getElementById("menu-prev-week");
+  const nextBtn = document.getElementById("menu-next-week");
+  prevBtn.disabled = menuWeekOffset <= 0;
+  nextBtn.disabled = menuWeekOffset >= 1;
+  prevBtn.onclick = () => { if (menuWeekOffset > 0) { menuWeekOffset--; editingMealIso = null; renderMenu(); } };
+  nextBtn.onclick = () => { if (menuWeekOffset < 1) { menuWeekOffset++; editingMealIso = null; renderMenu(); } };
+  document.getElementById("menu-week-label").textContent = menuWeekOffset === 0 ? "This Week" : "Next Week";
+  document.getElementById("menu-week-range").textContent = `${days[0].ko} ${days[0].en} – ${days[6].ko} ${days[6].en}`;
+
+  const planEl = document.getElementById("menu-plan-list");
+  planEl.innerHTML = "";
+  days.forEach(d => {
+    const entry = state.mealPlan[d.iso] || { lunch: "", dinner: "" };
+    if (editingMealIso === d.iso) {
+      const ed = document.createElement("div");
+      ed.className = "meal-editor";
+      ed.innerHTML = `<div style="font-size:13.5px;font-weight:700;">${d.ko} ${d.en}</div>`;
+      const lIn = document.createElement("input");
+      lIn.className = "input"; lIn.type = "text"; lIn.placeholder = "Lunch (e.g. Kimchi fried rice)"; lIn.value = entry.lunch || "";
+      const dIn = document.createElement("input");
+      dIn.className = "input"; dIn.type = "text"; dIn.placeholder = "Dinner (e.g. Kimchi stew, Pasta)"; dIn.value = entry.dinner || "";
+      const btns = document.createElement("div");
+      btns.className = "meal-editor-btns";
+      const cancel = document.createElement("button");
+      cancel.type = "button"; cancel.className = "btn btn-sm btn-soft"; cancel.textContent = "Cancel";
+      cancel.onclick = () => { editingMealIso = null; renderMenu(); };
+      const save = document.createElement("button");
+      save.type = "button"; save.className = "btn btn-sm btn-accent"; save.textContent = "Save + Add items";
+      save.onclick = () => {
+        const lunch = lIn.value.trim();
+        const dinner = dIn.value.trim();
+        state.mealPlan[d.iso] = { lunch, dinner };
+        const matched = [...matchMenuRecipe(lunch), ...matchMenuRecipe(dinner)];
+        let addedCount = 0;
+        matched.forEach(ing => {
+          if (!state.items.some(i => !i.done && i.name.toLowerCase() === ing.toLowerCase())) {
+            state.items.unshift({
+              id: "w" + Date.now() + Math.random().toString(36).slice(2,5),
+              name: ing, store: "Coles", price: null, note: `for ${d.ko} ${d.en}`, done: false
+            });
+            addedCount++;
+          }
+        });
+        editingMealIso = null;
+        toast(addedCount ? `Saved & added ${addedCount} items!` : "Saved Lunch & Dinner!");
+        render(); saveState();
+      };
+      btns.appendChild(cancel);
+      btns.appendChild(save);
+      ed.appendChild(lIn);
+      ed.appendChild(dIn);
+      ed.appendChild(btns);
+      planEl.appendChild(ed);
+    } else {
+      const row = document.createElement("div");
+      row.className = "meal-row";
+      row.onclick = () => { editingMealIso = d.iso; renderMenu(); };
+      row.innerHTML = `
+        <div class="meal-day-box${d.isToday ? " today" : ""}">
+          <span class="meal-day-ko">${d.ko}</span>
+          <span class="meal-day-en">${d.en}</span>
+        </div>
+        <div class="meal-body">
+          <div class="meal-slot-row">
+            <span class="meal-slot-tag lunch">Lunch</span>
+            <span class="meal-slot-val${entry.lunch ? "" : " empty-txt"}">${esc(entry.lunch || "Tap to add")}</span>
+          </div>
+          <div class="meal-slot-row">
+            <span class="meal-slot-tag">Dinner</span>
+            <span class="meal-slot-val${entry.dinner ? "" : " empty-txt"}">${esc(entry.dinner || "Tap to add")}</span>
+          </div>
+        </div>
+      `;
+      planEl.appendChild(row);
+    }
+  });
+
+  const savedCard = document.getElementById("menu-saved-card");
+  const el = document.getElementById("menu-list");
+  const savedMenus = state.menus || [];
+  savedCard.classList.toggle("hidden", savedMenus.length === 0);
+  el.innerHTML = "";
+  savedMenus.forEach(m => {
     const row = document.createElement("div");
     row.className = "row";
     row.innerHTML = `<div class="thumb-fallback">🍲</div><div class="row-body"><div class="row-name">${esc(m.name)}</div><div class="row-note">${esc((m.ingredients || []).join(", ") || "Custom meal")}</div></div>`;
@@ -1044,25 +1196,160 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
   });
 });
 
-// Search helper across full catalog.json (fallback to deals.json)
-function searchCatalog(rawQuery, limit = 10) {
-  const q = rawQuery.trim().toLowerCase();
-  if (q.length < 2) return [];
-  const tokens = q.split(/\s+/).filter(Boolean);
+// Search helper with typo tolerance & grocery synonyms across full catalog.json
+const QUERY_TYPOS = {
+  bolonese: "bolognese",
+  bolongese: "bolognese",
+  bolgnaise: "bolognese",
+  bolognase: "bolognese",
+  spagetti: "spaghetti",
+  spagheti: "spaghetti",
+  chiken: "chicken",
+  vegies: "vegetable",
+  veggie: "vegetable",
+  veggies: "vegetable",
+  tomatos: "tomato",
+  potatos: "potato",
+  yoghurt: "yogurt",
+  onions: "onion",
+  eggs: "egg",
+  beeds: "beads",
+  softer: "softener",
+  softner: "softener",
+  detergnt: "detergent",
+  mayo: "mayonnaise",
+  mozerella: "mozzarella",
+  mozarella: "mozzarella",
+  parmesean: "parmesan",
+  parmesian: "parmesan",
+  avacado: "avocado",
+  avocadoes: "avocado",
+  brocolli: "broccoli",
+  brocoli: "broccoli",
+  caulifower: "cauliflower",
+  cucumber: "cucumber",
+  sause: "sauce",
+  saue: "sauce",
+};
+
+const QUERY_SYNONYMS = {
+  bolognese: ["bolognese", "pasta sauce", "dolmio", "leggo", "barilla", "napoli", "ragu"],
+  "pasta sauce": ["pasta sauce", "bolognese", "napoli", "marinara", "carbonara", "pesto", "arrabbiata", "alfredo", "passata", "dolmio", "leggo", "barilla", "ragu"],
+  napoli: ["napoli", "pasta sauce", "tomato basil", "passata", "bolognese"],
+  marinara: ["marinara", "pasta sauce", "bolognese"],
+  softener: ["softener", "fabric conditioner", "fluffy", "comfort", "cuddly"],
+  dishwash: ["dishwash", "dishwashing", "morning fresh", "fairy"],
+  detergent: ["detergent", "laundry liquid", "laundry powder", "omo", "cold power", "radiant", "biozet"],
+  yogurt: ["yogurt", "yoghurt"],
+  vegetable: ["vegetable", "veggie", "veg"],
+};
+
+function editDist(a, b) {
+  const m = a.length, n = b.length;
+  if (Math.abs(m - n) > 2) return 99;
+  const dp = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 1; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+  }
+  return dp[m][n];
+}
+
+function normToken(t) {
+  const clean = t.toLowerCase().replace(/[^a-z0-9가-힣]/g, "");
+  return QUERY_TYPOS[clean] || clean;
+}
+
+function tokenMatches(lowText, words, tok) {
+  if (!tok) return 1;
+  if (lowText.includes(tok)) return 1.0;
+  // plural/singular fallback
+  if (tok.length > 3 && tok.endsWith("s") && lowText.includes(tok.slice(0, -1))) return 0.95;
+  // fuzzy word match for typos (length >= 4)
+  if (tok.length >= 4 && /^[a-z]+$/.test(tok)) {
+    const maxD = tok.length >= 7 ? 2 : 1;
+    for (const w of words) {
+      if (w.length >= 4 && Math.abs(w.length - tok.length) <= maxD && editDist(tok, w) <= maxD) {
+        return 0.78;
+      }
+    }
+  }
+  return 0;
+}
+
+function expandSearchQueries(raw) {
+  const rawLow = raw.trim().toLowerCase();
+  const toks = rawLow.split(/\s+/).map(normToken).filter(Boolean);
+  const normPhrase = toks.join(" ");
+  const alts = new Set([normPhrase]);
+  if (QUERY_SYNONYMS[normPhrase]) {
+    QUERY_SYNONYMS[normPhrase].forEach(p => alts.add(p));
+  } else {
+    for (const t of toks) {
+      if (QUERY_SYNONYMS[t]) QUERY_SYNONYMS[t].forEach(p => alts.add(p));
+    }
+  }
+  return { rawLow, toks, normPhrase, altPhrases: [...alts] };
+}
+
+function searchCatalog(rawQuery, limit = 20) {
+  const { rawLow, toks, normPhrase, altPhrases } = expandSearchQueries(rawQuery);
+  if (rawLow.length < 2) return [];
   const src = catalog.length ? catalog : deals.map(d => ({
     n: d.name, p: d.price, w: d.was_price || d.was, pct: d.pct, i: d.image_url, u: d.unit, s: d.store || "Coles"
   }));
   const hits = [];
   for (const item of src) {
     const low = item.n.toLowerCase();
-    if (!tokens.every(t => low.includes(t))) continue;
+    const words = low.split(/[^a-z0-9가-힣]+/).filter(Boolean);
     let score = 0;
-    if (low === q) score += 100;
-    if (low.startsWith(q)) score += 40;
-    if (low.includes("coles " + q) || low.includes("woolworths " + q)) score += 35;
-    if (tokens.every(t => new RegExp("(^|\\s)" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(low))) score += 20;
-    if (item.pct >= 40) score += 5;
-    score -= Math.min(item.n.length, 80) * 0.1;
+
+    // 1. Direct / fuzzy match on every normalized token
+    let allScore = 0;
+    let allOk = toks.length > 0;
+    for (const t of toks) {
+      const m = tokenMatches(low, words, t);
+      if (m <= 0) { allOk = false; break; }
+      allScore += m;
+    }
+
+    if (allOk) {
+      score = 60 + (allScore / toks.length) * 30;
+      if (low === rawLow || low === normPhrase) score += 100;
+      if (low.includes(normPhrase)) score += 35;
+      if (low.startsWith(normPhrase)) score += 25;
+      if (low.includes("coles " + normPhrase) || low.includes("woolworths " + normPhrase)) score += 20;
+    } else {
+      // 2. Synonym / related phrase fallback (so "pasta sauce" includes bolognese/napoli & vice versa)
+      for (const alt of altPhrases) {
+        if (alt === normPhrase) continue;
+        if (low.includes(alt)) {
+          score = Math.max(score, 42);
+          if (toks.includes("sauce") && low.includes("sauce")) score += 12;
+          if (toks.includes("pasta") && low.includes("pasta")) score += 12;
+        }
+      }
+      // If user typed "bolognese sauce", also keep items matching "bolognese" fuzzily (e.g. pasta sauce jar labeled bolognese)
+      if (!score && toks.length >= 2) {
+        let matched = 0;
+        for (const t of toks) {
+          if (tokenMatches(low, words, t) > 0) matched++;
+        }
+        if (matched === toks.length - 1 && toks[0].length >= 4 && tokenMatches(low, words, toks[0]) > 0) {
+          score = 32;
+        }
+      }
+    }
+
+    if (score <= 0) continue;
+    if (item.pct >= 40) score += 4;
+    score -= Math.min(item.n.length, 90) * 0.08;
     hits.push({ item, score });
   }
   hits.sort((a, b) => b.score - a.score);
@@ -1073,7 +1360,7 @@ function searchCatalog(rawQuery, limit = 10) {
 const weekName = document.getElementById("week-name");
 const weekDd = document.getElementById("week-search-dd");
 weekName.addEventListener("input", () => {
-  const matches = searchCatalog(weekName.value, 10);
+  const matches = searchCatalog(weekName.value, 20);
   if (!matches.length) { weekDd.classList.add("hidden"); return; }
   weekDd.innerHTML = "";
   matches.forEach(d => {
@@ -1309,7 +1596,8 @@ onAuthStateChanged(auth, async (user) => {
     state = {
       items: Array.isArray(cached.items) ? cached.items : DEFAULT_STATE.items,
       staples: Array.isArray(cached.staples) ? cached.staples : DEFAULT_STATE.staples,
-      menus: Array.isArray(cached.menus) ? cached.menus : []
+      menus: Array.isArray(cached.menus) ? cached.menus : [],
+      mealPlan: cached.mealPlan && typeof cached.mealPlan === "object" ? cached.mealPlan : {}
     };
     localUpdatedAt = Number(cached.updatedAt) || 0;
     render();
@@ -1331,7 +1619,8 @@ onAuthStateChanged(auth, async (user) => {
       state = {
         items: up.items,
         staples: up.staples,
-        menus: up.menus
+        menus: up.menus,
+        mealPlan: data.mealPlan && typeof data.mealPlan === "object" ? data.mealPlan : {}
       };
       if (remoteTs) localUpdatedAt = remoteTs;
       saveLocalCache(state, localUpdatedAt);
